@@ -1,0 +1,4 @@
+{
+  "mozzarella_opened": { "label": "Opened mozzarella", "category": "dairy", "fridge_days": 3 },
+  "leafy_greens": { "label": "Leafy greens", "category": "vegetables", "fridge_days": 5 }
+}
