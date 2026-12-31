@@ -1,0 +1,194 @@
+import { CUSTOM_DAYS, POPULAR, productById, PRODUCTS } from '@/data/catalog';
+import { PHOTOS } from '@/data/photos';
+import { addDays, dayOf, daysBetween, isDay, monthGrid, spanOf } from './dates';
+import { anotherPackage, setDate, setOpened, setPlace, type FormState } from './form';
+import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
+import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
+import { matchRank } from './search';
+import { packShelves } from './shelves';
+import { EMPTY_DATA, parseData } from './storage-format';
+import type { Item } from './types';
+
+const TODAY = '2026-12-31';
+const item = (over: Partial<Item> = {}): Item => ({
+  id: 'a',
+  productId: 'milk',
+  name: null,
+  photo: { kind: 'set', key: 'mleko_karton' },
+  place: 'fridge',
+  quantity: 1,
+  addedOn: '2026-12-28',
+  openedOn: null,
+  eatBy: '2027-01-05',
+  basis: 'package',
+  dateType: 'bestBefore',
+  recheckOn: null,
+  frozenOn: null,
+  ...over,
+});
+
+describe('dates', () => {
+  it('crosses months, years, leap days and clock changes', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2);
+    expect(daysBetween('2026-10-26', '2026-10-24')).toBe(-2);
+  });
+  it('uses the local calendar day', () => {
+    expect(dayOf(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(dayOf(new Date(2026, 0, 5, 0, 0))).toBe('2026-01-05');
+  });
+  it('rejects impossible days', () => {
+    expect(isDay('2026-02-30')).toBe(false);
+    expect(isDay('2026-13-01')).toBe(false);
+    expect(isDay(null)).toBe(false);
+    expect(isDay(TODAY)).toBe(true);
+  });
+  it('starts months on Monday', () => {
+    const jan = monthGrid(2027, 0);
+    expect(jan[0]).toEqual([null, null, null, null, '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect(jan.flat().filter(Boolean)).toHaveLength(31);
+  });
+  it('rounds long spans down', () => {
+    expect(spanOf(13)).toEqual({ unit: 'day', count: 13 });
+    expect(spanOf(14)).toEqual({ unit: 'week', count: 2 });
+    expect(spanOf(59)).toEqual({ unit: 'week', count: 8 });
+    expect(spanOf(89)).toEqual({ unit: 'month', count: 2 });
+  });
+});
+
+describe('freshness', () => {
+  it.each([
+    ['2026-12-30', 'past'],
+    ['2026-12-31', 'today'],
+    ['2027-01-03', 'soon'],
+    ['2027-01-04', 'later'],
+  ])('%s is %s', (eatBy, urgency) => expect(urgencyOf(item({ eatBy }), TODAY)).toBe(urgency));
+
+  it('never gives frozen food a due date', () => {
+    const frozen = item({ place: 'freezer', eatBy: null, frozenOn: '2026-01-01' });
+    expect(urgencyOf(frozen, TODAY)).toBe('frozen');
+    expect(daysLeft(frozen, TODAY)).toBeNull();
+  });
+  it('opening never pushes a date back', () => {
+    expect(openedEatBy('2027-01-01', TODAY, 3)).toBe('2027-01-01');
+    expect(openedEatBy('2027-02-01', TODAY, 3)).toBe('2027-01-03');
+  });
+  it('sorts the most urgent first', () => {
+    const list = [item({ id: 'c', eatBy: '2027-02-01' }), item({ id: 'a', eatBy: '2026-12-29', recheckOn: '2027-01-02' }), item({ id: 'b', eatBy: '2027-01-01' })];
+    expect([...list].sort(byUrgency).map((i) => i.id)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('inventory', () => {
+  it('eats some pieces and keeps the rest', () => {
+    const { items, entry } = removePieces([item({ quantity: 4 })], 'a', 1, 'eaten', TODAY);
+    expect(items[0].quantity).toBe(3);
+    expect(entry).toMatchObject({ quantity: 1, outcome: 'eaten' });
+    expect(removePieces(items, 'a', 99, 'wasted', TODAY).items).toEqual([]);
+  });
+  it('opens one of several pieces as its own entry', () => {
+    const items = openPieces([item({ quantity: 3 })], 'a', 1, 'new', TODAY, 3);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ id: 'a', quantity: 2, openedOn: null, eatBy: '2027-01-05' });
+    expect(items[1]).toMatchObject({ id: 'new', quantity: 1, openedOn: TODAY, eatBy: '2027-01-03', basis: 'opened' });
+  });
+  it('drops the date on the way into the freezer', () => {
+    expect(freezePieces([item()], 'a', 1, 'new', TODAY)[0]).toMatchObject({ id: 'a', place: 'freezer', eatBy: null, frozenOn: TODAY });
+  });
+  it('asks again two days after "still good"', () => {
+    const [checked] = markStillGood([item({ eatBy: '2026-12-29' })], 'a', TODAY);
+    expect(urgencyOf(checked, TODAY)).toBe('soon');
+    expect(urgencyOf(checked, '2027-01-03')).toBe('past');
+  });
+  it('finds only true duplicates', () => {
+    const have = [item()];
+    expect(findDuplicate(have, item({ id: 'b' }))?.id).toBe('a');
+    expect(findDuplicate(have, item({ id: 'b', eatBy: '2027-01-06' }))).toBeUndefined();
+    expect(findDuplicate(have, item({ id: 'b', openedOn: TODAY }))).toBeUndefined();
+    expect(findDuplicate([item({ productId: null, name: 'Pesto' })], item({ id: 'b', productId: null, name: ' pesto ' }))?.id).toBe('a');
+    expect(addPieces(have, 'a', 2)[0].quantity).toBe(3);
+  });
+  it('lists every recent product once, newest first', () => {
+    const recent = recentProducts(
+      [item({ addedOn: '2026-12-20' }), item({ id: 'b', productId: 'eggs', addedOn: '2026-12-30' })],
+      [{ day: '2026-12-29', productId: 'milk', name: null, quantity: 1, outcome: 'eaten' }],
+      6,
+    );
+    expect(recent.map((r) => r.productId)).toEqual(['eggs', 'milk']);
+  });
+});
+
+describe('form', () => {
+  const s = { fridgeDays: 7, openedDays: 3, packaged: true };
+  const start: FormState = { item: item({ addedOn: TODAY, eatBy: '2027-01-07', basis: 'estimate' }), dateSet: false };
+  it('follows opened and closed until the date is set', () => {
+    const opened = setOpened(start, '2026-12-30', s);
+    expect(opened.item).toMatchObject({ eatBy: '2027-01-02', basis: 'opened' });
+    expect(setOpened(opened, null, s).item).toMatchObject({ eatBy: '2027-01-07', basis: 'estimate', openedOn: null });
+    expect(setDate(start, '2027-01-20', s).item.basis).toBe('package');
+    expect(setDate(opened, '2027-01-20', s).item.basis).toBe('manual');
+  });
+  it('moves both ways between fridge and freezer', () => {
+    const frozen = setPlace(start, 'freezer', TODAY, s);
+    expect(frozen.item).toMatchObject({ eatBy: null, frozenOn: TODAY });
+    expect(setPlace(frozen, 'fridge', TODAY, s).item).toMatchObject({ eatBy: '2027-01-07', frozenOn: null });
+  });
+  it('makes a closed second package', () => {
+    expect(anotherPackage(item({ openedOn: TODAY, quantity: 3 }), 'n', '2027-02-01', TODAY)).toMatchObject({ id: 'n', quantity: 1, openedOn: null, basis: 'package' });
+  });
+});
+
+describe('search', () => {
+  it('ignores case, Polish letters and word order', () => {
+    expect(matchRank('zol', 'Ser żółty')).toBe(1);
+    expect(matchRank('SER', 'Ser żółty')).toBe(0);
+    expect(matchRank('maslanka', 'Kefir', ['maślanka'])).toBe(2);
+    expect(matchRank('xyz', 'Mleko')).toBeNull();
+  });
+});
+
+describe('shelves', () => {
+  it('keeps every picture inside its shelf without overlaps', () => {
+    const sizes = Object.values(PHOTOS);
+    const rows = packShelves(sizes.map((value) => ({ value, width: value.width, height: value.height })), { width: 314, maxWidth: 104, maxHeight: 94, gap: 10, perShelf: 4 });
+    expect(rows.flat()).toHaveLength(sizes.length);
+    for (const row of rows) {
+      let end = 0;
+      for (const box of row) {
+        expect(box.x).toBeGreaterThanOrEqual(end);
+        expect(box.height).toBeLessThanOrEqual(94);
+        end = box.x + box.width;
+      }
+      expect(end).toBeLessThanOrEqual(314);
+    }
+  });
+});
+
+describe('saved data', () => {
+  it('survives a round trip', () => {
+    const data = { ...EMPTY_DATA, items: [item(), item({ id: 'f', place: 'freezer', eatBy: null, basis: 'manual', frozenOn: TODAY })] };
+    expect(parseData(JSON.stringify(data))).toEqual(data);
+  });
+  it('skips damaged entries and keeps the rest', () => {
+    const data = parseData(JSON.stringify({ items: [null, 5, { id: 'x' }, { ...item(), quantity: -3, photo: { kind: 'set', key: 'gone' } }], settings: { reminderAt: 9999 } }));
+    expect(data.items).toHaveLength(1);
+    expect(data.items[0]).toMatchObject({ quantity: 1, photo: { kind: 'set', key: 'pojemnik' } });
+    expect(data.settings.reminderAt).toBe(480);
+    expect(() => parseData('{broken')).toThrow();
+  });
+});
+
+describe('catalogue', () => {
+  it('has names, photos and sensible days for every product', () => {
+    for (const p of PRODUCTS) {
+      expect(p.label.pl && p.label.en).toBeTruthy();
+      expect(p.photos.length).toBeGreaterThan(0);
+      p.photos.forEach((k) => expect(PHOTOS[k]).toBeDefined());
+      if (p.fridgeDays !== null) expect(p.fridgeDays).toBeGreaterThan(0);
+      if (p.fridgeDays !== null && p.openedDays !== null) expect(p.openedDays).toBeLessThanOrEqual(p.fridgeDays);
+    }
+    POPULAR.forEach((id) => expect(productById(id)).toBeDefined());
+    expect(CUSTOM_DAYS.opened).toBeLessThanOrEqual(CUSTOM_DAYS.fridge);
+  });
+});

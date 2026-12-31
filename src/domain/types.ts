@@ -1,0 +1,43 @@
+import type { PhotoKey } from '@/data/photos';
+import type { Day } from './dates';
+
+/** `useBy` is about safety, `bestBefore` is about quality. */
+export type DateType = 'useBy' | 'bestBefore';
+export type Place = 'fridge' | 'freezer';
+/** Where the eat-by date came from. */
+export type DateBasis = 'package' | 'opened' | 'estimate' | 'manual';
+
+export type Photo = { kind: 'set'; key: PhotoKey } | { kind: 'own'; uri: string };
+
+export type Item = {
+  id: string;
+  /** Catalogue id, or null for a product the person named themselves. */
+  productId: string | null;
+  /** Name typed by the person; null means the catalogue name in the current language. */
+  name: string | null;
+  photo: Photo;
+  place: Place;
+  quantity: number;
+  addedOn: Day;
+  openedOn: Day | null;
+  /** Null in the freezer, where nothing has a due date. */
+  eatBy: Day | null;
+  basis: DateBasis;
+  dateType: DateType;
+  /** Set after "still good": the day to look at it again. */
+  recheckOn: Day | null;
+  frozenOn: Day | null;
+};
+
+export type Outcome = 'eaten' | 'wasted' | 'takenOut';
+export type LogEntry = { day: Day; productId: string | null; name: string | null; quantity: number; outcome: Outcome };
+
+export type Settings = {
+  language: 'pl' | 'en' | null;
+  reminder: boolean;
+  /** Minutes after midnight. */
+  reminderAt: number;
+  view: 'list' | 'shelves';
+};
+
+export type AppData = { version: 1; items: Item[]; log: LogEntry[]; settings: Settings };

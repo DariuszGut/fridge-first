@@ -8,43 +8,90 @@ Built to solve a simple, everyday problem: finding expired food (like forgotten 
 
 Most pantry and expiry-tracking apps are either locked behind subscriptions, cluttered with ads, or require too much manual typing to stick with long term. **FridgeFirst** aims to be a lightweight, free, and privacy-friendly alternative built around a simple loop: **scan once, eat in time, waste less.**
 
-## Planned MVP Features
+![Four screens of the app: the eat-first list, the full fridge with outlined products, the details of an opened mozzarella, and the freezer](docs/images/app.png)
 
-- **Quick Add & Barcode Scan** – Add groceries in seconds via barcode scanning (using Open Food Facts) or fast manual entry.
-- **Automatic Freshness Estimates** – Calculates suggested "eat by" dates based on the date you stored an item and a customizable local shelf-life database (with manual override for printed expiry dates).
-- **Eat-First Dashboard** – A clean, color-coded list sorted by urgency (fresh, expiring soon, use today).
-- **Smart Recipe Suggestions** – Suggests simple meals using the ingredients that are closest to expiring.
-- **Local-First & Private** – No forced accounts or cloud lock-in; your fridge inventory stays on your device.
-
-## Tech Stack (Planned)
-
-- **Mobile Framework:** React Native (Expo)
-- **Storage:** Local SQLite / AsyncStorage (offline-first)
-- **Product Lookup:** Open Food Facts API
-- **Data:** Community-editable JSON dataset for ingredient shelf-life estimates
+*Screens of the first version, taken from its browser preview.*
 
 ## Project Status
 
-**Early Development (MVP in progress).**  
-The core architecture and initial UI are currently being designed and built. Expect rapid changes before the first `v0.1.0` release.
+**The first version (`0.1.0`) is written and being tested.** It is not in the app stores yet. It runs from this repository on iPhone, Android and, as a preview, in a browser.
+
+What it does:
+
+- **Eat first:** the most urgent food is always on top, with clear tags for today, the next 3 days and later.
+- **Full fridge view:** every product stands on a shelf, with an outline that shows how urgent it is.
+- **Suggested dates:** the app suggests an "eat by" date, shortens it when a package is opened, and lets you type in the printed date.
+- **"Use by" is not "best before":** after a "use by" date the app says not to eat it. After "best before" it says to check it first.
+- **Quick adding:** recently added products in one tap, several at once, another package with a different date, and a warning before you add the same thing twice.
+- **Pieces:** eat, open or freeze one yogurt out of four.
+- **Freezer:** when something went in and how long it has been there, without a due date.
+- **Morning reminder:** what to eat within 3 days, planned on the phone itself. You turn it on in the settings.
+- **Search** across the fridge and the freezer, **your own photos**, **dark mode**, **Polish and English**.
+- **Private:** no account, and everything stays on your phone.
 
 ## Roadmap
 
-- [ ] Initialize Expo + TypeScript project structure
-- [ ] Create community `data/shelf_life.json` starter dataset
-- [ ] Build "Add item" screen (manual entry + barcode scanner)
-- [ ] Implement "Eat first" sorted fridge list with expiration alerts
-- [ ] Add basic recipe matching / suggestion view
+- [x] Design the main screens
+- [x] Initialize Expo + TypeScript project structure
+- [x] Create `data/shelf_life.json` starter dataset (46 products)
+- [x] Build "Add item" screen with manual entry
+- [x] Implement "Eat first" sorted fridge list with expiration alerts
+- [ ] Test on real iPhones and Android phones
 - [ ] Publish first testable build (`v0.1.0`)
+- [ ] Add the barcode scanner (Open Food Facts)
+- [ ] Share one fridge within a household
+- [ ] Add basic recipe matching / suggestion view
+
+## Running It
+
+You need [Node.js](https://nodejs.org/) 22.13 or newer.
+
+```bash
+npm install
+npx expo start
+```
+
+Then scan the code with Expo Go on your phone, or press `w` for the browser preview. Reminders do not work in the browser. If Expo Go does not support this Expo version yet, make a development build with `npx expo run:android` or `npx expo run:ios`.
+
+```bash
+npm test            # date rules, pieces, reminders, saved data
+npm run typecheck
+npm run lint
+```
+
+## How It Is Built
+
+- **App:** React Native with Expo (SDK 58), Expo Router and TypeScript
+- **Storage:** AsyncStorage, one document on the phone
+- **Code:** rules without any screens in `src/domain`, screens in `src/screens`, both languages in `src/i18n/strings.ts`
+
+### Shelf-life data
+
+`data/shelf_life.json` holds the suggested days for every product. Most values are the careful end of the ranges published by [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts) and [Clemson University](https://hgic.clemson.edu/factsheet/food-storage-refrigerator-freezer/). Products missing there, such as hummus, ketchup, jam, juice and kefir, have our own cautious estimates. They are hints: the date on the package always comes first.
+
+| Field | Meaning |
+| --- | --- |
+| `fridge_days` | days in the fridge, or `null` for freezer-only products |
+| `opened_days` | days after opening, or `null` when opening makes no difference |
+| `date_type` | the wording usually printed on it: `use_by` or `best_before` |
+| `packaged` | whether it usually has a printed date |
+| `photos` | names of its pictures in `assets/products` |
+| `aliases` | other words that find it |
+
+After adding pictures, run `npm run photos`.
+
+### Product photos
+
+The ready product photos were made with AI for this project and show no real brands. A real package may look different.
 
 ## Contributing
 
-Contributions are very welcome, even at this early stage! Once the repository structure is finalized, great ways to help will include:
+Contributions are very welcome, even at this early stage! Great ways to help:
 
 - Expanding and improving ingredient shelf-life data (for different storage conditions: fridge, freezer, opened vs. unopened)
 - Translations and localization (starting with English and Polish)
 - Testing on iOS and Android devices
-- Improving barcode lookup and recipe suggestions
+- Building the barcode scanner and recipe suggestions
 
 Feel free to open an issue to suggest ideas or report problems.
 
