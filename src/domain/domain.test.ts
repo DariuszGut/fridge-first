@@ -5,7 +5,7 @@ import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, se
 import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
 import { matchRank } from './search';
-import { packShelves } from './shelves';
+import { packFridge } from './shelves';
 import { EMPTY_DATA, parseData } from './storage-format';
 import type { Item } from './types';
 
@@ -166,18 +166,38 @@ describe('search', () => {
 });
 
 describe('shelves', () => {
-  it('keeps every picture inside its shelf without overlaps', () => {
-    const sizes = Object.values(PHOTOS);
-    const rows = packShelves(sizes.map((value) => ({ value, width: value.width, height: value.height })), { width: 314, maxWidth: 104, maxHeight: 94, gap: 10, perShelf: 4 });
-    expect(rows.flat()).toHaveLength(sizes.length);
-    for (const row of rows) {
+  const sizes = Object.values(PHOTOS);
+  const space = { width: 314, height: 430, board: 10 };
+  const fill = (count: number) => packFridge(Array.from({ length: count }, (_, n) => ({ value: n, width: sizes[n % sizes.length].width, height: sizes[n % sizes.length].height })), space);
+
+  it.each([1, 7, 20, 29, 30])('shows %i products side by side', (count) => {
+    const { shelves, crowded } = fill(count);
+    expect(crowded).toBe(false);
+    expect(shelves).toHaveLength(5);
+    expect(shelves.flat().map((b) => b.value)).toEqual(Array.from({ length: count }, (_, n) => n));
+    for (const row of shelves) {
       let end = 0;
       for (const box of row) {
         expect(box.x).toBeGreaterThanOrEqual(end);
-        expect(box.height).toBeLessThanOrEqual(94);
         end = box.x + box.width;
       }
-      expect(end).toBeLessThanOrEqual(314);
+      expect(end).toBeLessThanOrEqual(space.width);
+    }
+  });
+
+  it.each([31, 45, 60, 80, 100, 140])('keeps a part of each of %i products visible', (count) => {
+    const { shelves, shelfHeight } = fill(count);
+    expect(shelves.flat()).toHaveLength(count);
+    if (count <= 100) expect(shelves.length * (shelfHeight + space.board)).toBeLessThanOrEqual(450);
+    for (const row of shelves) {
+      let end = 0;
+      for (const box of row) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.height).toBeLessThan(shelfHeight);
+        expect(box.x + box.width - end).toBeGreaterThanOrEqual(16);
+        end = box.x + box.width;
+      }
+      expect(end).toBeLessThanOrEqual(space.width);
     }
   });
 });

@@ -24,8 +24,8 @@ export function Photo({ photo, size, align = 'center' }: { photo: PhotoValue; si
 export function ShelfPhoto({ photo, width, height, outline }: { photo: PhotoValue; width: number; height: number; outline: string }) {
   if (photo.kind === 'own') {
     return (
-      <View style={{ width, height, borderRadius: 16, borderWidth: 4, borderColor: outline, backgroundColor: '#FFFFFF', padding: 3 }}>
-        <Image source={{ uri: ownPhotoUri(photo.uri) }} style={{ flex: 1, borderRadius: 9 }} contentFit="cover" accessible={false} alt="" />
+      <View style={{ width, height, borderRadius: width * 0.18, borderWidth: 2.5, borderColor: outline, backgroundColor: '#FFFFFF', padding: 2 }}>
+        <Image source={{ uri: ownPhotoUri(photo.uri) }} style={{ flex: 1, borderRadius: width * 0.11 }} contentFit="cover" accessible={false} alt="" />
       </View>
     );
   }
