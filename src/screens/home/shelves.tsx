@@ -22,6 +22,7 @@ const FRAME = 12;
 /** Free space between the products and the walls. */
 const SIDE = 7;
 const BOARD = 10;
+const FLOOR = 14;
 /** The title, the filters, the add button and the tab bar: the fridge fits between them without scrolling. */
 const AROUND = 415;
 const MIN_HEIGHT = 390;
@@ -57,8 +58,10 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
         )
       : null;
   const shelfOf = fridge?.shelves.findIndex((row) => row.some((b) => b.value.id === chosen?.id)) ?? -1;
-  // The card never covers the product it is about.
-  const cardOnTop = fridge ? shelfOf >= fridge.shelves.length / 2 : false;
+  // The card opens right below the shelf of its product, or above it in the lower half, so it never covers the product.
+  const pitch = fridge ? fridge.shelfHeight + BOARD : 0;
+  const count = fridge?.shelves.length ?? 0;
+  const cardAt = shelfOf < count / 2 ? { top: FRAME + (shelfOf + 1) * pitch } : { bottom: FRAME + FLOOR + (count - shelfOf) * pitch + 10 };
   const step = (by: number) => {
     const pool = active ? items.filter((i) => levelOf(i) === active) : items;
     const at = pool.findIndex((i) => i.id === picked);
@@ -133,7 +136,7 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
           <View style={styles.floor} />
         </View>
         {chosen ? (
-          <View pointerEvents="box-none" style={[styles.cardPlace, cardOnTop ? { top: FRAME } : { bottom: FRAME }]}>
+          <View pointerEvents="box-none" style={[styles.cardPlace, cardAt]}>
             <Chosen item={chosen} today={today} onStep={items.length > 1 ? step : undefined} onOpen={() => router.push({ pathname: '/item/[id]', params: { id: chosen.id } })} />
           </View>
         ) : null}
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
   shelfSpace: { marginHorizontal: SIDE },
   glass: { height: BOARD / 2, backgroundColor: '#FFFFFF' },
   glassEdge: { height: BOARD / 2, backgroundColor: '#B7D6C7' },
-  floor: { height: 14 },
+  floor: { height: FLOOR },
   picked: { transform: [{ scale: 1.15 }], transformOrigin: 'bottom' },
   pulledOut: { transform: [{ scale: 1.4 }], transformOrigin: 'bottom' },
   days: { position: 'absolute', right: -5, top: -5, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 1.5, paddingHorizontal: 3, backgroundColor: '#13211B', alignItems: 'center', justifyContent: 'center' },
