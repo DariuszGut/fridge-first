@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStrings } from '@/hooks/use-strings';
 import { MAX_WIDTH, useTheme } from '@/theme';
@@ -13,7 +13,7 @@ export function Sheet({ title, text, onClose, children }: { title: string; text?
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={styles.back}>
+      <KeyboardAvoidingView behavior="padding" style={styles.back}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
         <View style={[styles.panel, { backgroundColor: theme.dark ? theme.card : theme.grouped, marginTop: insets.top + 24 }]} accessibilityViewIsModal>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 24, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
@@ -31,7 +31,7 @@ export function Sheet({ title, text, onClose, children }: { title: string; text?
             <View style={styles.body}>{children}</View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
