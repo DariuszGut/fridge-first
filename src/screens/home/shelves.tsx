@@ -176,7 +176,8 @@ function Days({ left, color, small, low, onLeft }: { left: number; color: string
   );
 }
 
-/** What the picked product is: its name first, because small pictures are easy to mistake. */
+/** What the picked product is: its name first, because small pictures are easy to mistake,
+ * then the person's own note. The place is left out: the fridge above already shows it. */
 export function PickedCard({ item, today, onStep }: { item: Item; today: Day; onStep?: (by: 1 | -1) => void }) {
   const router = useRouter();
   const onOpen = () => router.push({ pathname: '/item/[id]', params: { id: item.id } });
@@ -189,14 +190,19 @@ export function PickedCard({ item, today, onStep }: { item: Item; today: Day; on
   const quick = item.quantity === 1 && urgencyOf(item, today) !== 'past';
   return (
     <View style={[styles.chosen, { backgroundColor: theme.dark ? theme.card : theme.bg }]} accessibilityLiveRegion="polite">
-      <Press label={`${name}, ${tag}, ${t.spots[spotOf(item)]}, ${withAmount(item, note, t)}`} onPress={onOpen} style={styles.chosenMain}>
+      <Press label={[name, tag, item.note, withAmount(item, note, t)].filter(Boolean).join(', ')} onPress={onOpen} style={styles.chosenMain}>
         <PhotoTile photo={item.photo} />
         <View style={styles.chosenWords}>
           <Text variant="h2" numberOfLines={2}>
             {name}
           </Text>
+          {item.note ? (
+            <Text variant="sub" color={theme.ink} numberOfLines={2}>
+              {item.note}
+            </Text>
+          ) : null}
           <Text variant="note" numberOfLines={2}>
-            {`${t.spots[spotOf(item)]}, ${withAmount(item, note, t)}`}
+            {withAmount(item, note, t)}
           </Text>
         </View>
         <Tag text={tag} colors={colors} />

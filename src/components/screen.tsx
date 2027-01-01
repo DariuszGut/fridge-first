@@ -17,7 +17,7 @@ export function useGoBack() {
 }
 
 /** Room kept at the end of a screen whose product card can be open. */
-const CARD_SPACE = 150;
+const CARD_SPACE = 172;
 
 const Reveal = createContext<(top: number, bottom: number) => void>(() => {});
 /** Scrolls until this part of the window, given by its top and bottom edge, is not covered by the open card. */
