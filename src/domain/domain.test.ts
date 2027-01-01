@@ -1,4 +1,4 @@
-import { CUSTOM_DAYS, POPULAR, productById, PRODUCTS } from '@/data/catalog';
+import { CUSTOM_DAYS, productGroups, PRODUCTS } from '@/data/catalog';
 import { PHOTOS } from '@/data/photos';
 import { addDays, dayOf, daysBetween, isDay, monthGrid, spanOf } from './dates';
 import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, setOpened, setPlace, type FormState } from './form';
@@ -205,7 +205,18 @@ describe('catalogue', () => {
       if (p.fridgeDays !== null) expect(p.fridgeDays).toBeGreaterThan(0);
       if (p.fridgeDays !== null && p.openedDays !== null) expect(p.openedDays).toBeLessThanOrEqual(p.fridgeDays);
     }
-    POPULAR.forEach((id) => expect(productById(id)).toBeDefined());
     expect(CUSTOM_DAYS.opened).toBeLessThanOrEqual(CUSTOM_DAYS.fridge);
+  });
+});
+
+describe('product categories', () => {
+  it('shows every product in exactly one category', () => {
+    const shown = productGroups('pl', 'fridge').flatMap((g) => g.products.map((p) => p.id));
+    expect([...shown].sort()).toEqual(PRODUCTS.map((p) => p.id).sort());
+  });
+
+  it('puts frozen food first when filling the freezer', () => {
+    expect(productGroups('pl', 'freezer')[0].id).toBe('frozen');
+    expect(productGroups('pl', 'fridge')[0].id).toBe('fruit');
   });
 });

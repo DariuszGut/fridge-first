@@ -1,5 +1,5 @@
 import raw from '../../data/shelf_life.json';
-import type { DateType } from '@/domain/types';
+import type { DateType, Place } from '@/domain/types';
 import type { PhotoKey } from './photos';
 
 export type Category = 'dairy' | 'meat' | 'fish' | 'vegetables' | 'fruit' | 'other' | 'leftovers' | 'frozen';
@@ -54,8 +54,27 @@ export function soldByWeight(id: string | null): boolean {
   return !product || product.category === 'meat' || product.category === 'fish';
 }
 
-/** Shown before the person has added anything of their own. */
-export const POPULAR = ['milk', 'eggs', 'butter', 'yogurt', 'ham', 'cheese', 'tomatoes', 'carrots', 'spinach', 'chicken', 'mozzarella', 'leftovers'];
+export type GroupId = 'fruit' | 'vegetables' | 'meat' | 'dairy' | 'meals' | 'frozen' | 'other';
+
+/** The categories shown when adding, in order. Every `Category` belongs to exactly one of them. */
+const GROUPS: { id: GroupId; categories: Category[] }[] = [
+  { id: 'fruit', categories: ['fruit'] },
+  { id: 'vegetables', categories: ['vegetables'] },
+  { id: 'meat', categories: ['meat', 'fish'] },
+  { id: 'dairy', categories: ['dairy'] },
+  { id: 'meals', categories: ['leftovers'] },
+  { id: 'frozen', categories: ['frozen'] },
+  { id: 'other', categories: ['other'] },
+];
+
+/** Products by category, in alphabetical order; frozen food comes first when filling the freezer. */
+export function productGroups(language: 'en' | 'pl', place: Place): { id: GroupId; products: Product[] }[] {
+  const groups = GROUPS.map(({ id, categories }) => ({
+    id,
+    products: PRODUCTS.filter((p) => categories.includes(p.category)).sort((a, b) => a.label[language].localeCompare(b.label[language], language)),
+  }));
+  return place === 'freezer' ? [...groups.filter((g) => g.id === 'frozen'), ...groups.filter((g) => g.id !== 'frozen')] : groups;
+}
 
 /** Used for products the person names themselves. */
 export const CUSTOM_DAYS = { fridge: 5, opened: 3 };

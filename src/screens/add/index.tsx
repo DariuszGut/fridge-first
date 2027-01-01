@@ -3,13 +3,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, RoundButton, Stepper } from '@/components/buttons';
 import { Icon } from '@/components/icon';
-import { Photo } from '@/components/photo';
-import { Press } from '@/components/press';
 import { Row, SectionTitle } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
-import { Text } from '@/components/text';
-import { CUSTOM_DAYS, POPULAR, productById, PRODUCTS, type Product } from '@/data/catalog';
+import { CUSTOM_DAYS, productById, PRODUCTS } from '@/data/catalog';
 import { recentProducts } from '@/domain/inventory';
 import { matchRank, normalize } from '@/domain/search';
 import type { Photo as PhotoValue, Place } from '@/domain/types';
@@ -18,8 +15,9 @@ import { useToday } from '@/hooks/use-today';
 import { addAll, draft } from '@/state/actions';
 import { useStore } from '@/state/store';
 import { useTheme } from '@/theme';
+import { Browse } from './browse';
 
-const RECENT = 6;
+const RECENT = 4;
 const RESULTS = 12;
 
 type Pick = { productId: string | null; name: string | null };
@@ -45,7 +43,6 @@ export function AddProduct({ query: first, place }: { query: string; place: Plac
     .slice(0, RESULTS);
   const exact = results.some(({ p }) => normalize(p.label[language]) === normalize(text));
   const recent = recentProducts(items, log, RECENT);
-  const popular = POPULAR.map((id) => productById(id)).filter((p): p is Product => !!p);
 
   const open = (p: Pick) =>
     router.push({ pathname: '/add-details', params: { ...(p.productId ? { product: p.productId } : { name: p.name ?? '' }), ...(place === 'freezer' ? { place } : {}) } });
@@ -127,17 +124,7 @@ export function AddProduct({ query: first, place }: { query: string; place: Plac
               </View>
             </>
           ) : null}
-          <SectionTitle title={t.popular} />
-          <View style={styles.grid}>
-            {popular.map((p) => (
-              <Press key={p.id} label={p.label[language]} onPress={() => open({ productId: p.id, name: null })} style={[styles.cell, { backgroundColor: theme.tile }]}>
-                <Photo photo={{ kind: 'set', key: p.photos[0] }} size={70} />
-                <Text variant="note" color={theme.ink} center numberOfLines={2}>
-                  {p.label[language]}
-                </Text>
-              </Press>
-            ))}
-          </View>
+          <Browse place={place} onPick={(p) => open({ productId: p.id, name: null })} />
         </>
       )}
     </Screen>
@@ -146,6 +133,4 @@ export function AddProduct({ query: first, place }: { query: string; place: Plac
 
 const styles = StyleSheet.create({
   results: { marginTop: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
-  cell: { flexGrow: 1, flexBasis: '30%', borderRadius: 18, borderCurve: 'continuous', paddingHorizontal: 6, paddingVertical: 10, alignItems: 'center', gap: 4 },
 });
