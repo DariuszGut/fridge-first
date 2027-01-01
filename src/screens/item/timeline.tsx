@@ -58,7 +58,7 @@ export function Timeline({ openedOn, eatBy, today }: { openedOn: Day; eatBy: Day
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 28, backgroundColor: brand.green, paddingHorizontal: 16, paddingVertical: 16, gap: 14 },
+  panel: { borderRadius: 24, borderCurve: 'continuous', backgroundColor: brand.green, paddingHorizontal: 16, paddingVertical: 16, gap: 14 },
   steps: { flexDirection: 'row' },
   step: { flex: 1, alignItems: 'center', gap: 2 },
   join: { position: 'absolute', height: 4, top: 12, left: '50%', width: '100%' },

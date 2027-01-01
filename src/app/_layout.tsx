@@ -1,4 +1,3 @@
-import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,10 +14,7 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const theme = useTheme();
   const router = useRouter();
-  const ready = useStore((s) => s.ready);
-  const [fontsLoaded, fontError] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
-  // A missing font must never keep the app closed: the system font takes over.
-  const start = ready && (fontsLoaded || !!fontError);
+  const start = useStore((s) => s.ready);
 
   useEffect(() => {
     void load().then(() => {

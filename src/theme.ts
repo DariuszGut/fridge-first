@@ -1,60 +1,67 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
+/** Neutral surfaces like in Apple's own apps; the colour comes from the food, the green and the urgency tags. */
 const light = {
   dark: false,
-  bg: '#EFF4F1',
+  /** Lists of products. */
+  bg: '#FFFFFF',
+  /** Behind grouped cards: forms, details, settings. */
+  grouped: '#F2F2F7',
   card: '#FFFFFF',
-  tile: '#F1F6F3',
-  coldTile: '#EDF3F8',
-  ink: '#13211B',
-  muted: '#55665E',
-  bar: '#13211B',
-  soft: '#EFF4F1',
-  line: '#E3EBE6',
-  dashed: '#C3D3CB',
-  /** Buttons with the most weight on a screen. */
+  tile: '#F2F2F7',
+  coldTile: '#E9F1F7',
+  ink: '#000000',
+  muted: '#6C6C70',
+  /** Small grey buttons and fields. */
+  soft: '#EEEEF0',
+  line: '#D8D8DC',
+  track: '#E3E3E8',
+  thumb: '#FFFFFF',
+  /** Text and icons that can be tapped. */
+  tint: '#0F5A43',
+  /** Filled buttons. */
+  fill: '#0F5A43',
+  tintSoft: '#DCEBE4',
+  danger: '#C8351F',
   strong: '#13211B',
   onStrong: '#FFFFFF',
-  outline: '#0F5A43',
-  stage: '#CFE8DB',
-  stageGlow: '#EAF7F0',
   cold: '#DCE9F2',
-  onCold: '#13211B',
+  onCold: '#1F4E6B',
 };
 
 type Colors = typeof light;
 
 const dark: Colors = {
   dark: true,
-  bg: '#0C1511',
-  card: '#17231D',
-  tile: '#24372E',
+  bg: '#000000',
+  grouped: '#000000',
+  card: '#1C1C1E',
+  tile: '#2C2C2E',
   coldTile: '#22333F',
-  ink: '#EEF5F1',
-  muted: '#A3B5AC',
-  bar: '#26382F',
-  soft: '#26382F',
-  line: '#26382F',
-  dashed: '#3B5046',
+  ink: '#FFFFFF',
+  muted: '#A1A1A8',
+  soft: '#2C2C2E',
+  line: '#38383A',
+  track: '#2C2C2E',
+  thumb: '#636366',
+  tint: '#6FCFA5',
+  fill: '#1A7556',
+  tintSoft: '#1D3A2E',
+  danger: '#FF7A66',
   strong: '#EEF5F1',
   onStrong: '#13211B',
-  outline: '#8FD3B6',
-  stage: '#1A3A2E',
-  stageGlow: '#2F5F4C',
   cold: '#22333F',
-  onCold: '#EEF5F1',
+  onCold: '#BFDDF0',
 };
 
 /** The same in light and dark mode. */
 export const brand = {
   green: '#0F5A43',
-  greenGlow: '#2A8466',
   onGreenMuted: '#D3E8DF',
   lime: '#D4F25A',
   ink: '#13211B',
   white: '#FFFFFF',
   blue: '#1F4E6B',
-  blueGlow: '#3F7FA6',
   onBlueMuted: '#DCE9F2',
 };
 
@@ -64,24 +71,24 @@ export const tags = {
   soon: { bg: '#FFD267', ink: '#13211B' },
   later: { bg: '#D6EDE1', ink: '#0F4735' },
   frozen: { bg: '#DCE9F2', ink: '#13211B' },
-  lime: { bg: '#D4F25A', ink: '#13211B' },
 };
 
 /** Outlines on the shelves; the shelves look the same in both modes. */
 export const outlines = { past: '#13211B', today: '#C8351F', soon: '#F2B01E', later: '#2E9E6B' };
 
-export const fonts = {
-  500: 'Manrope_500Medium',
-  600: 'Manrope_600SemiBold',
-  700: 'Manrope_700Bold',
-  800: 'Manrope_800ExtraBold',
-} as const;
-
 /** Content stays readable on tablets and in a browser. */
 export const MAX_WIDTH = 520;
 export const GUTTER = 20;
-/** Room for the floating bar at the bottom of the main screens. */
-export const BAR_HEIGHT = 64;
+/** The round add button above the tab bar. */
+export const ADD_SIZE = 54;
+
+/** How high the tab bar reaches from the bottom edge of a main screen. */
+export function tabBarSpace(insetBottom: number) {
+  // Android already ends the screen above its bar; on the iPhone the glass bar floats over the content.
+  if (Platform.OS === 'android') return 0;
+  return Platform.OS === 'web' ? Math.max(insetBottom, 16) + WEB_BAR_HEIGHT : insetBottom + 50;
+}
+export const WEB_BAR_HEIGHT = 60;
 
 export function useTheme(): Colors {
   return useColorScheme() === 'dark' ? dark : light;

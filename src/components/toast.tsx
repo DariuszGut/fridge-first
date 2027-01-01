@@ -5,7 +5,7 @@ import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStrings } from '@/hooks/use-strings';
 import { hideProblem, hideToast, undo, useStore } from '@/state/store';
-import { BAR_HEIGHT, brand, GUTTER, MAX_WIDTH } from '@/theme';
+import { ADD_SIZE, brand, GUTTER, MAX_WIDTH, tabBarSpace } from '@/theme';
 import { Press } from './press';
 import { Text } from './text';
 
@@ -18,7 +18,7 @@ export function Toasts() {
   const t = useStrings();
   const insets = useSafeAreaInsets();
   const path = usePathname();
-  const overBar = path === '/' || path === '/freezer' || path === '/settings';
+  const overBar = path === '/' || path === '/freezer' || path === '/search' || path === '/settings';
 
   useEffect(() => {
     if (!toast) return;
@@ -28,7 +28,7 @@ export function Toasts() {
   }, [toast]);
 
   if (!toast && !problem) return null;
-  const bottom = Math.max(insets.bottom, 16) + (overBar ? BAR_HEIGHT + 12 : 80);
+  const bottom = overBar ? (Platform.OS === 'android' ? insets.bottom + 80 : tabBarSpace(insets.bottom)) + ADD_SIZE + 28 : Math.max(insets.bottom, 16) + 66;
   return (
     <View pointerEvents="box-none" style={[styles.place, { bottom }]}>
       {problem ? (
@@ -63,7 +63,7 @@ export function Toasts() {
 
 const styles = StyleSheet.create({
   place: { position: 'absolute', left: 0, right: 0, paddingHorizontal: GUTTER, maxWidth: MAX_WIDTH, width: '100%', marginHorizontal: 'auto', gap: 8 },
-  toast: { minHeight: 56, borderRadius: 28, paddingLeft: 20, paddingRight: 8, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', boxShadow: '0 8px 20px rgba(10,30,22,0.25)' },
+  toast: { minHeight: 50, borderRadius: 25, paddingLeft: 20, paddingRight: 8, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', boxShadow: '0 8px 20px rgba(10,30,22,0.25)' },
   text: { flex: 1 },
   action: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
 });

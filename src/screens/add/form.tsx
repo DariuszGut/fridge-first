@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, FieldTitle, Segments, Stepper } from '@/components/buttons';
+import { Button, Segments, Stepper } from '@/components/buttons';
 import { DateField } from '@/components/date-field';
 import { DuplicateSheet } from '@/components/duplicate-sheet';
+import { Group, Line } from '@/components/group';
+import { Icon } from '@/components/icon';
 import { NoteField } from '@/components/note-field';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
-import { Screen } from '@/components/screen';
-import { Text } from '@/components/text';
+import { ProductHeader, Screen } from '@/components/screen';
 import { WeightField } from '@/components/weight-field';
 import { CUSTOM_DAYS, productById, soldByWeight } from '@/data/catalog';
 import { addDays, daysBetween, type Day } from '@/domain/dates';
@@ -31,7 +32,6 @@ type Props = {
 
 /** Adding a product and correcting one use the same form. */
 export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCancel }: Props) {
-  const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
   const items = useItems();
@@ -82,31 +82,24 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
   return (
     <>
       <Screen
-        stage={item.photo}
-        stageHeight={230}
-        stageAction={<Button compact kind="card" icon="camera" title={t.changePhoto} onPress={() => setPhotoOpen(true)} />}
+        grouped
+        back
         footer={
           editing || !onSaveAndNext ? (
             <Button kind={frozen ? 'blue' : 'green'} title={editing ? t.save : t.addFinish} onPress={() => save(onSave)} />
           ) : (
             <View style={styles.two}>
-              <Button kind="outline" title={t.addNext} onPress={() => save(onSaveAndNext)} style={styles.fill} />
+              <Button kind="tinted" title={t.addNext} onPress={() => save(onSaveAndNext)} style={styles.fill} />
               <Button kind={frozen ? 'blue' : 'green'} title={t.addFinish} onPress={() => save(onSave)} style={styles.fill} />
             </View>
           )
         }
       >
+        <ProductHeader photo={item.photo} cold={frozen} name={nameOf(item, language)} note={hint}>
+          {frozen ? null : <Tag text={left < 0 ? t.relPast : left === 0 ? t.relToday : t.relIn(left)} colors={urgency === 'frozen' ? tags.frozen : tags[urgency]} />}
+          <Button compact kind="tinted" icon="camera" title={t.changePhoto} onPress={() => setPhotoOpen(true)} />
+        </ProductHeader>
         <View style={styles.form}>
-          <View>
-            <View style={styles.title}>
-              <Text variant="title" style={styles.fill}>
-                {nameOf(item, language)}
-              </Text>
-              {frozen ? null : <Tag text={left < 0 ? t.relPast : left === 0 ? t.relToday : t.relIn(left)} colors={urgency === 'frozen' ? tags.frozen : tags[urgency]} />}
-            </View>
-            {hint ? <Text color={theme.muted}>{hint}</Text> : null}
-          </View>
-
           {freezerOnly ? null : (
             <Segments
               title={t.where}
@@ -122,10 +115,9 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
           {frozen ? (
             <>
               <Segments title={t.whenFrozen} options={ago} value={agoOf(item.frozenOn)} onChange={(v) => setForm(setFrozenOn(form, addDays(today, -Number(v))))} />
-              <DateField label={t.inFreezerSince} value={item.frozenOn ?? today} today={today} onChange={(d) => setForm(setFrozenOn(form, d > today ? today : d))} />
-              <View style={[styles.info, { backgroundColor: theme.cold }]}>
-                <Text color={theme.onCold}>{t.hintFreezer}</Text>
-              </View>
+              <Group footer={t.hintFreezer}>
+                <DateField label={t.inFreezerSince} value={item.frozenOn ?? today} today={today} onChange={(d) => setForm(setFrozenOn(form, d > today ? today : d))} />
+              </Group>
             </>
           ) : (
             <>
@@ -151,49 +143,48 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
                     onChange={(v) => setForm(setLimit(form, Number(v)))}
                     options={(['3', '7', '14', '30'] as const).map((value) => ({ value, label: t.limitDays(Number(value)) }))}
                   />
-                  <View style={[styles.quantity, { backgroundColor: theme.card }]}>
-                    <View style={styles.fill}>
-                      <Text variant="note">{t.eatBy}</Text>
-                      <Text variant="h3">{t.date(item.eatBy ?? today)}</Text>
-                    </View>
-                    <Stepper
-                      value={t.limitDays(limit)}
-                      label={t.limitTitle}
-                      less={t.less}
-                      more={t.more}
-                      lessOff={limit <= 1}
-                      moreOff={limit >= MAX_LIMIT}
-                      onLess={() => setForm(setLimit(form, limit - 1))}
-                      onMore={() => setForm(setLimit(form, limit + 1))}
-                    />
-                  </View>
+                  <Group>
+                    <Line label={t.eatBy} note={t.date(item.eatBy ?? today)}>
+                      <Stepper
+                        value={t.limitDays(limit)}
+                        label={t.limitTitle}
+                        less={t.less}
+                        more={t.more}
+                        lessOff={limit <= 1}
+                        moreOff={limit >= MAX_LIMIT}
+                        onLess={() => setForm(setLimit(form, limit - 1))}
+                        onMore={() => setForm(setLimit(form, limit + 1))}
+                      />
+                    </Line>
+                  </Group>
                 </>
               ) : (
-                <DateField label={printed ? t.packageDate : t.eatBy} value={item.eatBy ?? today} today={today} onChange={(d) => setForm(setDate(form, d))} />
+                <Group>
+                  <DateField label={printed ? t.packageDate : t.eatBy} value={item.eatBy ?? today} today={today} onChange={(d) => setForm(setDate(form, d))} />
+                </Group>
               )}
               {item.openedOn ? null : <DateKindChoice value={kind} onChange={(k) => setForm(setDateKind(form, k, suggestion))} />}
             </>
           )}
 
-          <View style={[styles.quantity, { backgroundColor: theme.card }]}>
-            <Text variant="strong" style={styles.fill}>
-              {t.howMany}
-            </Text>
-            <Stepper
-              value={String(item.quantity)}
-              label={t.howMany}
-              less={t.less}
-              more={t.more}
-              lessOff={item.quantity <= 1}
-              moreOff={item.quantity >= 99}
-              onLess={() => setForm(setQuantity(form, item.quantity - 1))}
-              onMore={() => setForm(setQuantity(form, item.quantity + 1))}
-            />
-          </View>
-          {item.grams || soldByWeight(item.productId) ? (
-            <WeightField value={item.grams} each={item.quantity > 1} onChange={(grams) => setForm((f) => setGrams(f, grams))} />
-          ) : null}
-          <NoteField value={item.note} onChange={(note) => setForm((f) => setNote(f, note))} />
+          <Group>
+            <Line label={t.howMany}>
+              <Stepper
+                value={String(item.quantity)}
+                label={t.howMany}
+                less={t.less}
+                more={t.more}
+                lessOff={item.quantity <= 1}
+                moreOff={item.quantity >= 99}
+                onLess={() => setForm(setQuantity(form, item.quantity - 1))}
+                onMore={() => setForm(setQuantity(form, item.quantity + 1))}
+              />
+            </Line>
+            {item.grams || soldByWeight(item.productId) ? (
+              <WeightField value={item.grams} each={item.quantity > 1} onChange={(grams) => setForm((f) => setGrams(f, grams))} />
+            ) : null}
+            <NoteField value={item.note} onChange={(note) => setForm((f) => setNote(f, note))} />
+          </Group>
         </View>
       </Screen>
       {photoOpen ? (
@@ -225,37 +216,24 @@ function DateKindChoice({ value, onChange }: { value: DateKind; onChange: (d: Da
   ];
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t.whichLabel}>
-      <FieldTitle>{t.whichLabel}</FieldTitle>
-      <View style={styles.types}>
+      <Group title={t.whichLabel}>
         {options.map((o) => {
           const on = o.value === value;
           return (
-            <Press
-              key={o.value}
-              label={`${o.label}, ${o.examples}`}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => onChange(o.value)}
-              style={[styles.type, o.value === 'none' ? styles.wide : null, { backgroundColor: theme.card, borderColor: on ? theme.outline : 'transparent' }]}
-            >
-              <Text variant="strong">{o.label}</Text>
-              <Text variant="note">{o.examples}</Text>
+            <Press key={o.value} label={`${o.label}, ${o.examples}`} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)}>
+              <Line label={o.label} note={o.examples}>
+                {on ? <Icon name="check" color={theme.tint} size={18} stroke={2.4} /> : null}
+              </Line>
             </Press>
           );
         })}
-      </View>
+      </Group>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  form: { gap: 16 },
-  title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  two: { flexDirection: 'row', gap: 8 },
-  info: { borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14 },
-  quantity: { flexDirection: 'row', alignItems: 'center', padding: 10, paddingLeft: 20, borderRadius: 32 },
-  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  type: { flexGrow: 1, flexShrink: 1, flexBasis: '40%', borderRadius: 24, borderWidth: 3, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
-  wide: { flexBasis: '100%' },
+  form: { gap: 20 },
+  two: { flexDirection: 'row', gap: 10 },
 });

@@ -1,37 +1,26 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/buttons';
-import { Glow } from '@/components/glow';
-import { Screen } from '@/components/screen';
+import { LargeTitle, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useStrings } from '@/hooks/use-strings';
-import { useTheme } from '@/theme';
 
 export function EmptyFridge() {
-  const theme = useTheme();
   const t = useStrings();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   return (
-    <Screen
-      bar
-      top={
-        <View style={[styles.stage, { backgroundColor: theme.stage, paddingTop: insets.top + 24 }]}>
-          <Glow color={theme.stageGlow} />
-          <Image source={require('@/assets/fridge.webp')} style={styles.fridge} contentFit="contain" accessible={false} alt="" />
-        </View>
-      }
-    >
+    <Screen tab>
+      <LargeTitle title={t.fridge} />
       <View style={styles.words}>
-        <Text variant="h1" center>
+        <Image source={require('@/assets/fridge.webp')} style={styles.fridge} contentFit="contain" accessible={false} alt="" />
+        <Text variant="h2" center>
           {t.emptyTitle}
         </Text>
-        <Text center color={theme.muted}>
+        <Text variant="sub" center>
           {t.emptyText}
         </Text>
-        <Button kind="lime" icon="plus" title={t.addProduct} onPress={() => router.push('/add')} style={styles.button} />
+        <Button icon="plus" title={t.addProduct} onPress={() => router.push('/add')} style={styles.button} />
         <Text variant="note" center>
           {t.privacy}
         </Text>
@@ -41,8 +30,7 @@ export function EmptyFridge() {
 }
 
 const styles = StyleSheet.create({
-  stage: { borderBottomLeftRadius: 44, borderBottomRightRadius: 44, overflow: 'hidden', alignItems: 'center', paddingBottom: 10 },
-  fridge: { width: 290, height: 290 },
-  words: { gap: 10, paddingTop: 6 },
-  button: { marginTop: 8 },
+  words: { alignItems: 'center', gap: 8, paddingTop: 12 },
+  fridge: { width: 220, height: 220, marginBottom: 8 },
+  button: { marginTop: 12, marginBottom: 8, paddingHorizontal: 28 },
 });

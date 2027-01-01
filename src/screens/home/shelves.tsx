@@ -63,11 +63,12 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
               label={`${count} ${names[level]}`}
               accessibilityState={{ selected: on }}
               disabled={!count}
+              hitSlop={{ top: 4, bottom: 4 }}
               onPress={() => setFilter(on ? null : level)}
-              style={[styles.filter, { backgroundColor: on ? theme.strong : theme.card }]}
+              style={[styles.filter, { backgroundColor: on ? theme.fill : theme.soft }]}
             >
               <View style={[styles.dot, { borderColor: outlines[level] }]} />
-              <Text variant="tag" color={on ? theme.onStrong : theme.ink} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              <Text variant="tag" color={on ? '#FFFFFF' : theme.ink} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {`${count} ${names[level]}`}
               </Text>
             </Press>
@@ -128,25 +129,25 @@ function Chosen({ item, today, onOpen }: { item: Item; today: Day; onOpen: () =>
   // Past-date products and several pieces need the full screen, where the safe choices are.
   const quick = item.quantity === 1 && urgencyOf(item, today) !== 'past';
   return (
-    <View style={[styles.chosen, { backgroundColor: theme.card }]} accessibilityLiveRegion="polite">
+    <View style={[styles.chosen, { backgroundColor: theme.tile }]} accessibilityLiveRegion="polite">
       <Press label={`${name}, ${tag}, ${withAmount(item, note, t)}`} onPress={onOpen} style={styles.chosenMain}>
         <PhotoTile photo={item.photo} />
         <View style={styles.chosenWords}>
-          <Text variant="h3">{name}</Text>
+          <Text>{name}</Text>
           <Text variant="note">{withAmount(item, note, t)}</Text>
         </View>
         <Tag text={tag} colors={colors} />
       </Press>
-      {quick ? <Button compact icon="check" title={t.eaten} label={`${name}: ${t.eaten}`} onPress={() => finish(item, 1, 'eaten', today, name, t)} /> : null}
+      {quick ? <Button icon="check" title={t.eaten} label={`${name}: ${t.eaten}`} onPress={() => finish(item, 1, 'eaten', today, name, t)} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
-  filter: { flexGrow: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14, marginBottom: 12 },
+  filter: { minHeight: 36, paddingHorizontal: 10, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#FFFFFF' },
-  frame: { borderRadius: 34, backgroundColor: '#0F5A43', padding: FRAME, overflow: 'hidden' },
+  frame: { borderRadius: 30, borderCurve: 'continuous', backgroundColor: '#0F5A43', padding: FRAME, overflow: 'hidden' },
   inside: { borderRadius: 14, backgroundColor: '#E6F3EC', overflow: 'hidden' },
   shade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '39%', backgroundColor: '#D6EADF' },
   shelfSpace: { height: SHELF_HEIGHT },
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   floor: { height: 14 },
   picked: { transform: [{ scale: 1.08 }], transformOrigin: 'bottom' },
   badge: { position: 'absolute', right: -6, top: -4, minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, backgroundColor: '#13211B', alignItems: 'center', justifyContent: 'center' },
-  chosen: { marginTop: 10, padding: 10, borderRadius: 28, gap: 10 },
+  chosen: { marginTop: 10, padding: 12, borderRadius: 24, borderCurve: 'continuous', gap: 12 },
   chosenMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chosenWords: { flex: 1 },
 });

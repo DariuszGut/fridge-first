@@ -1,24 +1,18 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
-import { Button, RoundButton } from '@/components/buttons';
-import { Glow } from '@/components/glow';
-import { Icon } from '@/components/icon';
-import { Photo } from '@/components/photo';
-import { Press } from '@/components/press';
-import { ItemRow, PhotoTile, Tag } from '@/components/rows';
-import { Screen } from '@/components/screen';
-import { Text } from '@/components/text';
+import { Button, Segments } from '@/components/buttons';
+import { ItemRow, Row, SectionTitle } from '@/components/rows';
+import { LargeTitle, Screen } from '@/components/screen';
 import type { Day } from '@/domain/dates';
 import { byUrgency, daysLeft, urgencyOf } from '@/domain/freshness';
 import type { Item } from '@/domain/types';
-import { amountOf, describe, withAmount } from '@/hooks/describe';
+import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
-import type { Strings } from '@/i18n/strings';
 import { finish, stillGood } from '@/state/actions';
 import { changeSettings, useItems, useSettings } from '@/state/store';
-import { brand, GUTTER, tags, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { EmptyFridge } from './empty';
 import { Shelves } from './shelves';
 
@@ -33,47 +27,21 @@ export function Home() {
     .sort(byUrgency);
   if (!items.length) return <EmptyFridge />;
 
-  const past = items.filter((i) => urgencyOf(i, today) === 'past');
-  const now = items.filter((i) => urgencyOf(i, today) === 'today');
-  const headline = past.length ? t.headlinePast(past.length) : now.length ? t.headlineToday(now.length) : t.headlineCalm;
-
+  const past = items.filter((i) => urgencyOf(i, today) === 'past').length;
+  const now = items.filter((i) => urgencyOf(i, today) === 'today').length;
   return (
-    <Screen bar>
-      <View style={styles.top}>
-        <Text variant="strong" style={styles.fill}>
-          {capital(t.fullDate(today))}
-        </Text>
-        <ViewSwitch view={view} t={t} />
-      </View>
-      <Text variant="h1" style={styles.headline}>
-        {headline}
-      </Text>
+    <Screen tab add="fridge">
+      <LargeTitle title={t.fridge} note={past ? t.headlinePast(past) : now ? t.headlineToday(now) : t.headlineCalm} />
+      <Segments
+        value={view}
+        onChange={(v) => changeSettings({ view: v })}
+        options={[
+          { value: 'list', label: t.listView },
+          { value: 'shelves', label: t.shelfView },
+        ]}
+      />
       {view === 'shelves' ? <Shelves items={items} today={today} /> : <List items={items} today={today} />}
     </Screen>
-  );
-}
-
-function ViewSwitch({ view, t }: { view: 'list' | 'shelves'; t: Strings }) {
-  const theme = useTheme();
-  const router = useRouter();
-  return (
-    <View style={styles.tools}>
-      <RoundButton icon="search" label={t.search} onPress={() => router.push('/search')} />
-      <View style={[styles.switch, { backgroundColor: theme.card }]} accessibilityRole="radiogroup">
-        {(['list', 'shelves'] as const).map((v) => (
-          <Press
-            key={v}
-            label={v === 'list' ? t.listView : t.shelfView}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: v === view }}
-            onPress={() => changeSettings({ view: v })}
-            style={[styles.switchSide, v === view ? { backgroundColor: theme.strong } : null]}
-          >
-            <Icon name={v} color={v === view ? theme.onStrong : theme.ink} />
-          </Press>
-        ))}
-      </View>
-    </View>
   );
 }
 
@@ -84,160 +52,67 @@ function List({ items, today }: { items: Item[]; today: Day }) {
   const of = (u: string) => items.filter((i) => urgencyOf(i, today) === u);
   const past = of('past');
   const now = of('today');
-  const calm = !past.length && !now.length;
   const rest = items.filter((i) => (daysLeft(i, today) ?? 0) > 0);
-  const later = calm ? rest.slice(1) : rest;
+  const calm = !past.length && !now.length;
+  const sections = [
+    { title: capital(t.relPast), items: past, row: (i: Item, last: boolean) => <PastRow item={i} today={today} last={last} onOpen={() => open(i)} /> },
+    { title: t.forToday, items: now, row: (i: Item, last: boolean) => <TodayRow item={i} today={today} last={last} onOpen={() => open(i)} /> },
+    { title: t.nextUp, items: calm ? rest.slice(0, 1) : [], row: (i: Item, last: boolean) => <ItemRow item={i} today={today} last={last} onPress={() => open(i)} /> },
+    { title: t.later, items: calm ? rest.slice(1) : rest, row: (i: Item, last: boolean) => <ItemRow item={i} today={today} last={last} onPress={() => open(i)} /> },
+  ];
 
-  return (
-    <>
-      {past.length ? (
-        <View style={styles.list}>
-          {past.map((i) => (
-            <Animated.View key={i.id} layout={LinearTransition.duration(200)} exiting={FadeOut.duration(120)}>
-              <PastCard item={i} today={today} onOpen={() => open(i)} />
-            </Animated.View>
-          ))}
-        </View>
-      ) : null}
-      {past.length && now.length ? <Text variant="h2" style={styles.section}>{t.forToday}</Text> : null}
-      {past.length ? (
-        <View style={styles.list}>
-          {now.map((i) => (
-            <ItemRow key={i.id} item={i} today={today} onPress={() => open(i)} />
-          ))}
-        </View>
-      ) : now.length ? (
-        <TodayCards items={now} today={today} onOpen={open} />
-      ) : null}
-      {calm && rest[0] ? <NextCard item={rest[0]} today={today} onOpen={() => open(rest[0])} /> : null}
-      {later.length ? (
-        <Text variant="h2" style={styles.section}>
-          {t.later}
-        </Text>
-      ) : null}
-      <View style={styles.list}>
-        {later.map((i) => (
+  return sections.map((s) =>
+    s.items.length ? (
+      <View key={s.title}>
+        <SectionTitle title={s.title} />
+        {s.items.map((i, n) => (
           <Animated.View key={i.id} layout={LinearTransition.duration(200)} exiting={FadeOut.duration(120)}>
-            <ItemRow item={i} today={today} onPress={() => open(i)} />
+            {s.row(i, n === s.items.length - 1)}
           </Animated.View>
         ))}
       </View>
-    </>
+    ) : null,
   );
 }
 
-function TodayCards({ items, today, onOpen }: { items: Item[]; today: Day; onOpen: (i: Item) => void }) {
+function TodayRow({ item, today, last, onOpen }: { item: Item; today: Day; last: boolean; onOpen: () => void }) {
   const t = useStrings();
-  const language = useLanguage();
-  const cards = items.map((item) => {
-    const name = nameOf(item, language);
-    const { note } = describe(item, today, t);
-    return (
-      <View key={item.id} style={[styles.card, items.length > 1 ? styles.cardOfMany : null, { backgroundColor: brand.green }]}>
-        <Glow color={brand.greenGlow} cx="82%" cy="60%" rx="80%" ry="100%" />
-        <Press label={`${name}, ${t.eatToday}, ${note}`} onPress={() => onOpen(item)} style={styles.cardPress}>
-          <View style={styles.cardPhoto}>
-            <Photo photo={item.photo} size={132} align="bottom right" />
-          </View>
-          <View style={styles.cardWords}>
-            <Tag text={t.eatToday} colors={tags.lime} />
-            <Text variant="hero" color={brand.white} numberOfLines={2} style={styles.cardName}>
-              {name}
-            </Text>
-            <Text variant="note" color={brand.onGreenMuted}>
-              {withAmount(item, note, t)}
-            </Text>
-          </View>
-        </Press>
-        <View style={styles.cardAction}>
-          <Button compact icon="check" title={t.eaten} label={`${name}: ${t.eaten}`} onPress={() => (item.quantity > 1 ? onOpen(item) : finish(item, 1, 'eaten', today, name, t))} style={styles.white} kind="lime" />
-        </View>
-      </View>
-    );
-  });
-  if (cards.length === 1) return cards[0];
+  const name = nameOf(item, useLanguage());
+  const { note } = describe(item, today, t);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripInside}>
-      {cards}
-    </ScrollView>
+    <Row
+      photo={item.photo}
+      over={capital(t.eatToday)}
+      name={name}
+      note={withAmount(item, note, t)}
+      extra={item.note}
+      last={last}
+      onPress={onOpen}
+      right={<Button compact kind="soft" title={t.eaten} label={`${name}: ${t.eaten}`} onPress={() => (item.quantity > 1 ? onOpen() : finish(item, 1, 'eaten', today, name, t))} />}
+    />
   );
 }
 
-function NextCard({ item, today, onOpen }: { item: Item; today: Day; onOpen: () => void }) {
-  const t = useStrings();
-  const language = useLanguage();
-  const name = nameOf(item, language);
-  const { tag } = describe(item, today, t);
-  return (
-    <Press label={`${name}, ${t.nextUp}, ${tag}`} onPress={onOpen} style={[styles.card, { backgroundColor: brand.lime }]}>
-      <View style={styles.cardPhoto}>
-        <Photo photo={item.photo} size={150} align="bottom right" />
-      </View>
-      <View style={[styles.cardWords, styles.cardPress]}>
-        <Tag text={t.nextUp} colors={{ bg: brand.ink, ink: brand.white }} />
-        <Text variant="hero" color={brand.ink} numberOfLines={2} style={styles.cardName}>
-          {name}
-        </Text>
-        <Text color={brand.ink}>{[amountOf(item, t), tag].filter(Boolean).join(', ')}</Text>
-      </View>
-    </Press>
-  );
-}
-
-function PastCard({ item, today, onOpen }: { item: Item; today: Day; onOpen: () => void }) {
+/** After a "use by" date the only offer is to throw it away; after "best before" the person decides. */
+function PastRow({ item, today, last, onOpen }: { item: Item; today: Day; last: boolean; onOpen: () => void }) {
   const theme = useTheme();
   const t = useStrings();
-  const language = useLanguage();
-  const name = nameOf(item, language);
-  const { note, tag, colors } = describe(item, today, t);
+  const name = nameOf(item, useLanguage());
+  const unsafe = item.dateType === 'useBy';
+  const wasted = <Button compact kind={unsafe ? 'strong' : 'soft'} title={t.wasted} label={`${name}: ${t.wasted}`} onPress={() => finish(item, item.quantity, 'wasted', today, name, t)} />;
   return (
-    <View style={[styles.past, { backgroundColor: theme.card }]}>
-      <Press label={`${name}, ${tag}, ${note}`} onPress={onOpen} style={styles.pastTop}>
-        <PhotoTile photo={item.photo} />
-        <View style={styles.fill}>
-          <Text variant="h3">{name}</Text>
-          <Text variant="note">{withAmount(item, note, t)}</Text>
-        </View>
-        <Tag text={tag} colors={colors} />
-      </Press>
+    <View>
+      <ItemRow item={item} today={today} last onPress={onOpen} />
       <View style={styles.actions}>
-        <Button
-          title={t.wasted}
-          label={`${name}: ${t.wasted}`}
-          compact
-          kind={item.dateType === 'useBy' ? 'strong' : 'soft'}
-          onPress={() => finish(item, item.quantity, 'wasted', today, name, t)}
-          style={styles.action}
-        />
-        {item.dateType === 'bestBefore' ? (
-          <Button title={t.stillGood} label={`${name}: ${t.stillGood}`} compact onPress={() => stillGood(item, today, t)} style={styles.action} />
-        ) : null}
+        {unsafe ? null : <Button compact kind="soft" title={t.stillGood} label={`${name}: ${t.stillGood}`} onPress={() => stillGood(item, today, t)} />}
+        {wasted}
       </View>
+      {last ? null : <View style={[styles.line, { backgroundColor: theme.line }]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tools: { flexDirection: 'row', gap: 8 },
-  switch: { flexDirection: 'row', padding: 3, borderRadius: 25 },
-  switchSide: { width: 46, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  headline: { marginTop: 8, marginBottom: 14 },
-  list: { gap: 8 },
-  section: { marginTop: 22, marginBottom: 10 },
-  strip: { marginHorizontal: -GUTTER },
-  stripInside: { paddingHorizontal: GUTTER, gap: 10 },
-  card: { minHeight: 200, borderRadius: 30, overflow: 'hidden' },
-  cardOfMany: { width: 296 },
-  cardPress: { flex: 1, padding: 18 },
-  cardPhoto: { position: 'absolute', right: 14, bottom: 20 },
-  cardWords: { alignItems: 'flex-start', paddingBottom: 56 },
-  cardName: { marginTop: 12, maxWidth: '72%' },
-  cardAction: { position: 'absolute', left: 18, bottom: 18 },
-  white: { backgroundColor: brand.white },
-  past: { padding: 12, borderRadius: 28, gap: 12 },
-  pastTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1 },
+  actions: { flexDirection: 'row', gap: 8, paddingLeft: 72, paddingBottom: 12 },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: 72 },
 });

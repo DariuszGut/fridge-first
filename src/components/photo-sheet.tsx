@@ -47,7 +47,7 @@ export function PhotoSheet({ productId, value, onPick, onClose }: { productId: s
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => onPick(photo)}
-              style={[styles.option, { backgroundColor: theme.card, borderColor: on ? theme.outline : 'transparent' }]}
+              style={[styles.option, { backgroundColor: theme.dark ? theme.tile : theme.card, borderColor: on ? theme.tint : 'transparent' }]}
             >
               <Photo photo={photo} size={92} />
             </Press>
@@ -60,8 +60,8 @@ export function PhotoSheet({ productId, value, onPick, onClose }: { productId: s
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button kind="card" icon="camera" title={t.takePhoto} compact onPress={() => void add('camera')} style={styles.action} />
-        <Button kind="card" title={t.fromLibrary} compact onPress={() => void add('library')} style={styles.action} />
+        <Button kind="tinted" icon="camera" title={t.takePhoto} onPress={() => void add('camera')} style={styles.action} />
+        <Button kind="tinted" title={t.fromLibrary} onPress={() => void add('library')} style={styles.action} />
       </View>
     </Sheet>
   );
@@ -69,7 +69,7 @@ export function PhotoSheet({ productId, value, onPick, onClose }: { productId: s
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { flexGrow: 1, flexBasis: '30%', maxWidth: '32%', minHeight: 116, borderRadius: 24, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  option: { flexGrow: 1, flexBasis: '30%', maxWidth: '32%', minHeight: 112, borderRadius: 20, borderCurve: 'continuous', borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  action: { flex: 1, minHeight: 52, borderRadius: 26 },
+  action: { flex: 1 },
 });

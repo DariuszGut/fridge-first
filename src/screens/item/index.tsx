@@ -2,11 +2,12 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Stepper } from '@/components/buttons';
-import { Icon, type IconName } from '@/components/icon';
+import { ActionLine, Group, Line } from '@/components/group';
+import { Icon } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
-import { Screen, useGoBack } from '@/components/screen';
+import { ProductHeader, Screen, useGoBack } from '@/components/screen';
 import { Text } from '@/components/text';
 import { daysBetween, type Day } from '@/domain/dates';
 import { daysLeft, urgencyOf } from '@/domain/freshness';
@@ -16,7 +17,7 @@ import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { finish, freeze, open, openedDaysOf, stillGood } from '@/state/actions';
 import { useItems } from '@/state/store';
-import { brand, useTheme } from '@/theme';
+import { brand, tags, useTheme } from '@/theme';
 import { Missing } from './missing';
 import { Timeline } from './timeline';
 
@@ -52,9 +53,10 @@ function Details({ item }: { item: Item }) {
     finish(item, count, outcome, today, name, t);
     if (count === item.quantity) goBack();
   };
+  const edit = () => router.push({ pathname: '/item/[id]/edit', params: { id: item.id } });
   const withCount = (word: string) => (item.quantity > 1 && count > 0 ? `${word} (${count})` : word);
 
-  const wasted = <Button kind={unsafe ? 'strong' : 'outline'} title={withCount(t.wasted)} disabled={!count} onPress={() => end('wasted')} style={styles.fill} />;
+  const wasted = <Button kind={unsafe ? 'strong' : 'tinted'} title={withCount(t.wasted)} disabled={!count} onPress={() => end('wasted')} style={styles.fill} />;
   const footer = frozen ? (
     <Button kind="blue" icon="check" title={withCount(t.takenOut)} disabled={!count} onPress={() => end('takenOut')} />
   ) : (
@@ -70,20 +72,16 @@ function Details({ item }: { item: Item }) {
           style={styles.fill}
         />
       ) : (
-        <Button kind="strong" icon="check" title={withCount(t.eaten)} disabled={!count} onPress={() => end('eaten')} style={styles.fill} />
+        <Button icon="check" title={withCount(t.eaten)} disabled={!count} onPress={() => end('eaten')} style={styles.fill} />
       )}
     </View>
   );
 
   return (
-    <Screen stage={item.photo} footer={footer}>
-      <View style={styles.title}>
-        <Text variant="title" style={styles.fill}>
-          {name}
-        </Text>
+    <Screen grouped back footer={footer}>
+      <ProductHeader photo={item.photo} cold={frozen} name={name} note={withAmount(item, past ? t.daysPast(-left) : note, t)}>
         {frozen ? null : <Tag text={urgency === 'today' ? t.eatToday : tag} colors={colors} />}
-      </View>
-      <Text color={theme.muted}>{withAmount(item, past ? t.daysPast(-left) : note, t)}</Text>
+      </ProductHeader>
 
       <View style={styles.body}>
         {frozen ? <Frozen item={item} today={today} /> : null}
@@ -94,55 +92,36 @@ function Details({ item }: { item: Item }) {
 
         {item.quantity > 1 ? <Pieces item={item} picked={picked} onChange={setPicked} /> : null}
 
-        {!frozen && item.eatBy ? (
-          <View style={[styles.date, { backgroundColor: theme.card }]}>
-            <View style={styles.fill}>
-              <Text variant="note">{item.basis === 'package' ? (item.dateType === 'useBy' ? t.useBy : t.bestBefore) : t.eatBy}</Text>
-              <Text variant="h3">{t.fullDate(item.eatBy)}</Text>
-            </View>
-            <Button compact kind="soft" title={past ? t.fix : t.change} onPress={() => router.push({ pathname: '/item/[id]/edit', params: { id: item.id } })} />
-          </View>
-        ) : null}
-        {!frozen && !past && item.basis !== 'package' ? (
-          <Text variant="note" style={styles.hint}>
-            {t.estimateHint}
-          </Text>
-        ) : null}
+        <Group footer={!frozen && !past && item.basis !== 'package' ? t.estimateHint : undefined}>
+          {!frozen && item.eatBy ? (
+            <Line label={item.basis === 'package' ? (item.dateType === 'useBy' ? t.useBy : t.bestBefore) : t.eatBy} note={t.fullDate(item.eatBy)}>
+              <Button compact kind="soft" title={past ? t.fix : t.change} onPress={edit} />
+            </Line>
+          ) : null}
+          {item.note ? <Line label={t.noteTitle} note={item.note} /> : null}
+        </Group>
 
-        {item.note ? (
-          <View style={[styles.note, { backgroundColor: theme.card }]}>
-            <Text variant="note">{t.noteTitle}</Text>
-            <Text>{item.note}</Text>
-          </View>
-        ) : null}
-
-        {canOpen ? (
-          <Action icon="open" color={brand.lime} ink={brand.ink} title={withCount(t.openToday)} note={t.openTodayHint(openedDays)} disabled={!count} onPress={() => open(item, count, today, t)} />
-        ) : null}
-        {!frozen && !past ? (
-          <Action
-            icon="freezer"
-            color={theme.cold}
-            ink={theme.onCold}
-            title={withCount(t.moveToFreezer)}
-            note={t.moveToFreezerHint}
-            disabled={!count}
-            onPress={() => {
-              freeze(item, count, today, t);
-              if (count === item.quantity) goBack();
-            }}
-          />
-        ) : null}
-        {!past ? (
-          <Action
-            icon="copy"
-            color={theme.soft}
-            ink={theme.ink}
-            title={t.anotherDate}
-            onPress={() => router.push({ pathname: '/item/[id]/another', params: { id: item.id } })}
-          />
-        ) : null}
-        {frozen ? <Button kind="card" title={t.change} onPress={() => router.push({ pathname: '/item/[id]/edit', params: { id: item.id } })} /> : null}
+        <Group inset={58}>
+          {canOpen ? (
+            <ActionLine icon="open" color={brand.lime} ink={brand.ink} title={withCount(t.openToday)} note={t.openTodayHint(openedDays)} disabled={!count} onPress={() => open(item, count, today, t)} />
+          ) : null}
+          {!frozen && !past ? (
+            <ActionLine
+              icon="freezer"
+              color={theme.cold}
+              ink={theme.onCold}
+              title={withCount(t.moveToFreezer)}
+              note={t.moveToFreezerHint}
+              disabled={!count}
+              onPress={() => {
+                freeze(item, count, today, t);
+                if (count === item.quantity) goBack();
+              }}
+            />
+          ) : null}
+          {!past ? <ActionLine icon="copy" color={theme.tintSoft} ink={theme.tint} title={t.anotherDate} onPress={() => router.push({ pathname: '/item/[id]/another', params: { id: item.id } })} /> : null}
+          {frozen ? <ActionLine icon="calendar" title={t.change} onPress={edit} /> : null}
+        </Group>
       </View>
     </Screen>
   );
@@ -159,7 +138,7 @@ function Frozen({ item, today }: { item: Item; today: Day }) {
       <Text variant="h2" color={brand.white}>
         {t.fullDate(since)}
       </Text>
-      <Text color={brand.onBlueMuted}>{daysBetween(since, today) > 0 ? `${frozenFor(item, today, t)}, ${t.noDueDate}` : t.noDueDate}</Text>
+      <Text variant="sub" color={brand.onBlueMuted}>{daysBetween(since, today) > 0 ? `${frozenFor(item, today, t)}, ${t.noDueDate}` : t.noDueDate}</Text>
     </View>
   );
 }
@@ -176,11 +155,11 @@ function PastNote({ item, unsafe }: { item: Item; unsafe: boolean }) {
       : opened ? [t.pastOpenedTitle, t.pastOpenedText] : [t.pastUseByTitle, t.pastUseByText];
   const ink = unsafe ? theme.onStrong : brand.ink;
   return (
-    <View style={[styles.panel, { backgroundColor: unsafe ? theme.strong : '#FFD267' }]}>
+    <View style={[styles.panel, { backgroundColor: unsafe ? theme.strong : tags.soon.bg }]}>
       <Text variant="h2" color={ink}>
         {title}
       </Text>
-      <Text color={ink}>{text}</Text>
+      <Text variant="sub" color={ink}>{text}</Text>
     </View>
   );
 }
@@ -219,9 +198,9 @@ function Pieces({ item, picked, onChange }: { item: Item; picked: number[]; onCh
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 onPress={() => onChange(on ? picked.filter((p) => p !== n) : [...picked, n])}
-                style={[styles.piece, { backgroundColor: theme.tile, borderColor: on ? theme.outline : 'transparent' }]}
+                style={[styles.piece, { backgroundColor: theme.tile, borderColor: on ? theme.tint : 'transparent' }]}
               >
-                <Photo photo={item.photo} size={56} />
+                <Photo photo={item.photo} size={50} />
                 {on ? (
                   <View style={styles.tick}>
                     <Icon name="check" color={brand.ink} size={14} stroke={3} />
@@ -237,35 +216,14 @@ function Pieces({ item, picked, onChange }: { item: Item; picked: number[]; onCh
   );
 }
 
-function Action(props: { icon: IconName; color: string; ink: string; title: string; note?: string; disabled?: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Press label={[props.title, props.note].filter(Boolean).join(', ')} disabled={props.disabled} onPress={props.onPress} style={[styles.actionRow, { backgroundColor: theme.card }]}>
-      <View style={[styles.actionIcon, { backgroundColor: props.color }]}>
-        <Icon name={props.icon} color={props.ink} />
-      </View>
-      <View style={styles.fill}>
-        <Text variant="h3">{props.title}</Text>
-        {props.note ? <Text variant="note">{props.note}</Text> : null}
-      </View>
-      <Icon name="chevron" color={theme.muted} size={18} />
-    </Press>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   two: { flexDirection: 'row', gap: 10 },
-  body: { marginTop: 14, gap: 8 },
-  panel: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
-  date: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 32, padding: 9, paddingLeft: 18 },
-  note: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14, gap: 2 },
-  hint: { marginHorizontal: 4, marginBottom: 4 },
-  pieces: { borderRadius: 28, padding: 14, gap: 12 },
+  body: { gap: 20 },
+  panel: { borderRadius: 24, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
+  pieces: { borderRadius: 24, borderCurve: 'continuous', padding: 16, gap: 12 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  piece: { width: 72, height: 76, borderRadius: 20, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  piece: { width: 64, height: 68, borderRadius: 16, borderCurve: 'continuous', borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   tick: { position: 'absolute', right: -4, top: -4, width: 24, height: 24, borderRadius: 12, backgroundColor: brand.lime, alignItems: 'center', justifyContent: 'center' },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 32, padding: 10, paddingRight: 18 },
-  actionIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
 });

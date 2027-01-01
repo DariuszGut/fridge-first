@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, StyleSheet, Switch, View } from 'react-native';
-import { Button, RoundButton, Segments } from '@/components/buttons';
-import { Screen } from '@/components/screen';
+import { Segments, StepButtons } from '@/components/buttons';
+import { ActionLine, Group, Line } from '@/components/group';
+import { LargeTitle, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useStrings } from '@/hooks/use-strings';
 import { askForReminders, reminderAccess, type ReminderAccess } from '@/services/reminders';
 import { changeSettings, useSettings } from '@/state/store';
-import { brand, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 const STEP = 30;
 const DAY_MINUTES = 24 * 60;
@@ -36,89 +37,53 @@ export function Settings() {
     if (answer === 'granted') changeSettings({ reminder: true });
   };
   const move = (by: number) => changeSettings({ reminderAt: (reminderAt + by + DAY_MINUTES) % DAY_MINUTES });
-  const card = [styles.card, { backgroundColor: theme.card }];
   const isOn = reminder && access !== 'blocked' && access !== 'ask';
 
   return (
-    <Screen bar>
-      <Text variant="h1" style={styles.title}>
-        {t.settings}
-      </Text>
+    <Screen tab grouped>
+      <LargeTitle title={t.settings} />
       <View style={styles.list}>
-        <View style={card}>
-          <View style={styles.line}>
-            <View style={styles.fill}>
-              <Text variant="h3">{t.reminder}</Text>
-              <Text variant="note">{t.reminderHint}</Text>
-            </View>
+        <Group footer={access === 'unsupported' ? t.reminderWeb : access === 'blocked' ? t.reminderBlocked : undefined}>
+          <Line label={t.reminder} note={t.reminderHint}>
             <Switch
               accessibilityLabel={t.reminder}
               value={isOn}
               onValueChange={(on) => void turn(on)}
               disabled={access === 'unsupported'}
-              trackColor={{ true: theme.dark ? '#2E9E6B' : brand.green, false: theme.dashed }}
+              trackColor={{ true: '#2E9E6B', false: theme.track }}
               thumbColor="#FFFFFF"
-              ios_backgroundColor={theme.dashed}
+              ios_backgroundColor={theme.track}
             />
-          </View>
+          </Line>
           {isOn ? (
-            <View style={[styles.line, styles.time, { borderColor: theme.line }]}>
-              <View style={styles.fill}>
-                <Text variant="note">{t.everyDayAt}</Text>
-                <Text variant="hero" accessibilityLiveRegion="polite">
-                  {clock(reminderAt)}
-                </Text>
-              </View>
-              <RoundButton icon="minus" kind="soft" label={t.halfHourEarlier} onPress={() => move(-STEP)} />
-              <RoundButton icon="plus" kind="strong" label={t.halfHourLater} onPress={() => move(STEP)} />
-            </View>
+            <Line label={t.everyDayAt}>
+              <Text variant="h3" color={theme.tint} accessibilityLiveRegion="polite">
+                {clock(reminderAt)}
+              </Text>
+              <StepButtons less={t.halfHourEarlier} more={t.halfHourLater} onLess={() => move(-STEP)} onMore={() => move(STEP)} />
+            </Line>
           ) : null}
-          {access === 'blocked' ? (
-            <View style={styles.blocked}>
-              <Text variant="note">{t.reminderBlocked}</Text>
-              <Button compact kind="soft" title={t.openSystemSettings} onPress={() => void Linking.openSettings()} />
-            </View>
-          ) : null}
-          {access === 'unsupported' ? <Text variant="note">{t.reminderWeb}</Text> : null}
-          <Button compact kind="soft" icon="calendar" title={t.soonLink} onPress={() => router.push('/soon')} style={styles.soon} />
-        </View>
-        <View style={card}>
-          <Segments
-            onCard
-            title={t.language}
-            value={language ?? 'phone'}
-            onChange={(v) => changeSettings({ language: v === 'phone' ? null : v })}
-            options={[
-              { value: 'phone', label: t.languagePhone },
-              { value: 'pl', label: 'Polski' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
-        </View>
-        {(
-          [
-            [t.datesTitle, t.datesText],
-            [t.photosTitle, t.photosText],
-            [t.dataTitle, t.dataText],
-          ] as const
-        ).map(([title, text]) => (
-          <View key={title} style={card}>
-            <Text variant="h3">{title}</Text>
-            <Text variant="note">{text}</Text>
-          </View>
-        ))}
+          {access === 'blocked' ? <ActionLine title={t.openSystemSettings} onPress={() => void Linking.openSettings()} /> : null}
+          <ActionLine title={t.soonLink} onPress={() => router.push('/soon')} />
+        </Group>
+        <Segments
+          title={t.language}
+          value={language ?? 'phone'}
+          onChange={(v) => changeSettings({ language: v === 'phone' ? null : v })}
+          options={[
+            { value: 'phone', label: t.languagePhone },
+            { value: 'pl', label: 'Polski' },
+            { value: 'en', label: 'English' },
+          ]}
+        />
+        <Group>
+          <Line label={t.datesTitle} note={t.datesText} />
+          <Line label={t.photosTitle} note={t.photosText} />
+          <Line label={t.dataTitle} note={t.dataText} />
+        </Group>
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  title: { marginBottom: 14 },
-  list: { gap: 10 },
-  card: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 16 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  time: { marginTop: 14, paddingTop: 14, borderTopWidth: 1 },
-  blocked: { marginTop: 10, gap: 8, alignItems: 'flex-start' },
-  soon: { marginTop: 14 },
-});
+const styles = StyleSheet.create({ list: { gap: 24 } });

@@ -2,84 +2,106 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Photo as PhotoValue, Place } from '@/domain/types';
 import { useStrings } from '@/hooks/use-strings';
-import type { Photo as PhotoValue } from '@/domain/types';
-import { BAR_HEIGHT, GUTTER, MAX_WIDTH, useTheme } from '@/theme';
+import { ADD_SIZE, brand, GUTTER, MAX_WIDTH, tabBarSpace, useTheme } from '@/theme';
 import { RoundButton } from './buttons';
-import { FadeUp, Glow, GroundShadow } from './glow';
-import { Photo } from './photo';
+import { Icon } from './icon';
+import { Press } from './press';
+import { PhotoTile } from './rows';
+import { Text } from './text';
 
 export function useGoBack() {
   const router = useRouter();
   return () => (router.canGoBack() ? router.back() : router.replace('/'));
 }
 
-export function BackButton() {
-  const t = useStrings();
-  return <RoundButton icon="back" label={t.back} onPress={useGoBack()} />;
-}
+type Props = {
+  children: ReactNode;
+  /** Product lists are plain; everything made of cards is grouped. */
+  grouped?: boolean;
+  /** Shows the back button above the scrolling part, so it never slides under the clock. */
+  back?: boolean;
+  title?: string;
+  footer?: ReactNode;
+  /** One of the main screens, with the tab bar over its bottom edge. */
+  tab?: boolean;
+  /** Shows the round add button for this place. */
+  add?: Place;
+};
 
-/** Space the floating bar takes on the main screens. */
-export function useBarSpace() {
-  const insets = useSafeAreaInsets();
-  return BAR_HEIGHT + Math.max(insets.bottom, 16) + 20;
-}
-
-/** Above the scrolling part, so the back button never slides under the clock. */
-const HEADER = 48 + 10;
-
-/** A scrolling screen; `footer` stays at the bottom, `top` goes edge to edge. With a `stage` the product and the back button come first. */
-export function Screen(props: { children: ReactNode; top?: ReactNode; stage?: PhotoValue; stageHeight?: number; stageAction?: ReactNode; footer?: ReactNode; bar?: boolean }) {
+export function Screen({ children, grouped, back, title, footer, tab, add }: Props) {
   const theme = useTheme();
+  const t = useStrings();
   const insets = useSafeAreaInsets();
-  const barSpace = useBarSpace();
+  const router = useRouter();
+  const goBack = useGoBack();
+  const bg = grouped ? theme.grouped : theme.bg;
+  const barSpace = tab ? tabBarSpace(insets.bottom) : 0;
   return (
-    <View style={[styles.fill, { backgroundColor: theme.bg }]}>
-      {props.stage ? (
-        <View style={{ paddingTop: insets.top + 12, paddingBottom: 10, backgroundColor: theme.stage }}>
-          <View style={[styles.column, styles.back]}>
-            <BackButton />
-            {props.stageAction}
+    <View style={[styles.fill, { backgroundColor: bg }]}>
+      {back ? (
+        <View style={{ paddingTop: insets.top + 6, paddingBottom: 6 }}>
+          <View style={[styles.column, styles.nav]}>
+            <RoundButton icon="back" label={t.back} onPress={goBack} />
+            {title ? (
+              <Text variant="h3" center accessibilityRole="header" style={styles.fill}>
+                {title}
+              </Text>
+            ) : null}
+            {title ? <View style={styles.balance} /> : null}
           </View>
         </View>
       ) : null}
       <ScrollView
         style={styles.fill}
+        contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: props.stage || props.top ? 0 : insets.top + 12, paddingBottom: props.bar ? barSpace : props.footer ? 20 : insets.bottom + 28 }}
+        contentContainerStyle={{ paddingTop: back ? 6 : insets.top + 12, paddingBottom: tab ? barSpace + (add ? ADD_SIZE + 32 : 24) : footer ? 20 : insets.bottom + 28 }}
       >
-        {props.top}
-        {props.stage ? <Stage photo={props.stage} height={(props.stageHeight ?? 270) - HEADER} /> : null}
-        <View style={[styles.column, props.stage || props.top ? { paddingTop: 18 } : null]}>{props.children}</View>
+        <View style={styles.column}>{children}</View>
       </ScrollView>
-      {props.footer ? (
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) + 4, paddingTop: 8, backgroundColor: theme.bg }}>
-          <View style={[styles.column, styles.footer]}>{props.footer}</View>
+      {back ? null : <View style={[styles.clock, { height: insets.top, backgroundColor: bg }]} />}
+      {footer ? (
+        <View style={{ paddingBottom: Math.max(insets.bottom, 16), paddingTop: 8 }}>
+          <View style={styles.column}>{footer}</View>
         </View>
       ) : null}
-      {props.bar ? <FadeUp color={theme.bg} height={barSpace + 10} /> : null}
+      {add ? (
+        <View pointerEvents="box-none" style={[styles.column, styles.addPlace, { bottom: barSpace + 16 }]}>
+          <Press label={t.addProduct} onPress={() => router.push(add === 'freezer' ? '/add?place=freezer' : '/add')} style={styles.add}>
+            <Icon name="plus" color={brand.ink} size={24} stroke={2.4} />
+          </Press>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-/** The product on its stage at the top of a details or form screen. */
-function Stage({ photo, height }: { photo: PhotoValue; height: number }) {
+/** Picture, name and the most important facts at the top of a details or form screen, like an app's page in the App Store. */
+export function ProductHeader({ photo, cold, name, note, children }: { photo: PhotoValue; cold?: boolean; name: string; note?: string | null; children?: ReactNode }) {
   const theme = useTheme();
-  const size = height - 26;
   return (
-    <View style={[styles.stage, { height, backgroundColor: theme.stage }]}>
-      <Glow color={theme.stageGlow} />
-      <View style={styles.standing}>
-        {photo.kind === 'set' ? (
-          <View style={styles.shadow}>
-            <GroundShadow width={size * 0.85} />
-          </View>
-        ) : null}
-        <Photo photo={photo} size={size} align="bottom" />
+    <View style={styles.header}>
+      <PhotoTile photo={photo} size={112} color={cold ? theme.cold : theme.card} />
+      <View style={styles.words}>
+        <Text variant="title">{name}</Text>
+        {note ? <Text variant="sub">{note}</Text> : null}
+        {children ? <View style={styles.extras}>{children}</View> : null}
       </View>
+    </View>
+  );
+}
+
+/** The large title of a main screen. */
+export function LargeTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <View style={styles.large}>
+      <Text variant="h1">{title}</Text>
+      {note ? <Text variant="sub">{note}</Text> : null}
     </View>
   );
 }
@@ -87,9 +109,13 @@ function Stage({ photo, height }: { photo: PhotoValue; height: number }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: GUTTER },
-  footer: { gap: 8 },
-  stage: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' },
-  standing: { marginBottom: 20, alignItems: 'center' },
-  shadow: { position: 'absolute', bottom: -10 },
-  back: { flexDirection: 'row', justifyContent: 'space-between' },
+  nav: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  balance: { width: 44 },
+  clock: { position: 'absolute', top: 0, left: 0, right: 0 },
+  addPlace: { position: 'absolute', alignItems: 'flex-end' },
+  add: { width: ADD_SIZE, height: ADD_SIZE, borderRadius: ADD_SIZE / 2, backgroundColor: brand.lime, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.18)' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 20 },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 },
+  large: { marginBottom: 12 },
 });

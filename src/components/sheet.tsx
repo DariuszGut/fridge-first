@@ -15,16 +15,16 @@ export function Sheet({ title, text, onClose, children }: { title: string; text?
     <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={styles.back}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
-        <View style={[styles.panel, { backgroundColor: theme.bg, marginTop: insets.top + 24 }]} accessibilityViewIsModal>
+        <View style={[styles.panel, { backgroundColor: theme.dark ? theme.card : theme.grouped, marginTop: insets.top + 24 }]} accessibilityViewIsModal>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 24, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
             <View style={styles.head}>
-              <Text variant="hero" accessibilityRole="header" style={styles.title}>
+              <Text variant="title" accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
-              <RoundButton icon="close" label={t.close} onPress={onClose} />
+              <RoundButton icon="close" kind="soft" size={34} label={t.close} onPress={onClose} />
             </View>
             {text ? (
-              <Text color={theme.muted} style={styles.text}>
+              <Text color={theme.muted} variant="sub" style={styles.text}>
                 {text}
               </Text>
             ) : null}
@@ -38,9 +38,9 @@ export function Sheet({ title, text, onClose, children }: { title: string; text?
 
 const styles = StyleSheet.create({
   back: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(12,30,23,0.5)' },
-  panel: { width: '100%', maxWidth: MAX_WIDTH + 40, alignSelf: 'center', borderTopLeftRadius: 36, borderTopRightRadius: 36, overflow: 'hidden', flexShrink: 1 },
+  panel: { width: '100%', maxWidth: MAX_WIDTH + 40, alignSelf: 'center', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderCurve: 'continuous', overflow: 'hidden', flexShrink: 1 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  title: { flex: 1, paddingTop: 8 },
+  title: { flex: 1, paddingTop: 2 },
   text: { marginTop: 4 },
   body: { marginTop: 16, gap: 8 },
 });

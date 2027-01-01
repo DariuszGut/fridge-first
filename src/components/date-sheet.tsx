@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { dayParts, monthGrid, type Day } from '@/domain/dates';
 import { useStrings } from '@/hooks/use-strings';
-import { brand, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { RoundButton } from './buttons';
 import { Press } from './press';
 import { Sheet } from './sheet';
@@ -47,9 +47,9 @@ export function DateSheet({ value, today, onPick, onClose }: { value: Day; today
                 label={t.fullDate(day)}
                 accessibilityState={{ selected: on }}
                 onPress={() => onPick(day)}
-                style={[styles.day, { backgroundColor: on ? brand.green : theme.card }, day === today && !on ? { borderWidth: 2, borderColor: theme.outline } : null]}
+                style={[styles.day, { backgroundColor: on ? theme.fill : 'transparent' }]}
               >
-                <Text variant="strong" color={on ? brand.white : theme.ink} maxFontSizeMultiplier={1.2}>
+                <Text variant={on || day === today ? 'h3' : 'body'} color={on ? '#FFFFFF' : day === today ? theme.tint : theme.ink} maxFontSizeMultiplier={1.2}>
                   {dayParts(day).date}
                 </Text>
               </Press>
@@ -65,5 +65,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },
   week: { flexDirection: 'row', gap: 4 },
-  day: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

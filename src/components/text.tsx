@@ -1,17 +1,17 @@
 import { Text as RNText, type TextProps } from 'react-native';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
+/** Apple's text styles in the system font, which also sets the right letter spacing for each size. */
 const VARIANTS = {
-  h1: { size: 32, line: 37, weight: 800, spacing: -0.9 },
-  title: { size: 29, line: 35, weight: 800, spacing: -0.8 },
-  hero: { size: 25, line: 29, weight: 800, spacing: -0.5 },
-  h2: { size: 20, line: 26, weight: 800, spacing: -0.4 },
-  h3: { size: 17, line: 23, weight: 800, spacing: -0.1 },
-  name: { size: 17, line: 23, weight: 700, spacing: 0 },
-  body: { size: 16, line: 22, weight: 500, spacing: 0 },
-  strong: { size: 16, line: 22, weight: 700, spacing: 0 },
-  note: { size: 14, line: 19, weight: 500, spacing: 0 },
-  tag: { size: 14, line: 19, weight: 700, spacing: 0 },
+  h1: { size: 34, line: 41, weight: '700' },
+  title: { size: 24, line: 29, weight: '700' },
+  h2: { size: 22, line: 28, weight: '700' },
+  h3: { size: 17, line: 22, weight: '600' },
+  body: { size: 17, line: 22, weight: '400' },
+  strong: { size: 15, line: 20, weight: '600' },
+  sub: { size: 15, line: 20, weight: '400' },
+  note: { size: 13, line: 18, weight: '400' },
+  tag: { size: 13, line: 18, weight: '600' },
 } as const;
 
 type Props = TextProps & { variant?: keyof typeof VARIANTS; color?: string; center?: boolean };
@@ -27,11 +27,10 @@ export function Text({ variant = 'body', color, center, style, ...rest }: Props)
       {...rest}
       style={[
         {
-          fontFamily: fonts[v.weight],
           fontSize: v.size,
           lineHeight: v.line,
-          letterSpacing: v.spacing,
-          color: color ?? (variant === 'note' ? theme.muted : theme.ink),
+          fontWeight: v.weight,
+          color: color ?? (variant === 'note' || variant === 'sub' ? theme.muted : theme.ink),
           textAlign: center ? 'center' : undefined,
         },
         style,

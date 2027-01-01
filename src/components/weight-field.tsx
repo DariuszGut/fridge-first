@@ -1,24 +1,21 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 import { MAX_GRAMS } from '@/domain/form';
 import { useStrings } from '@/hooks/use-strings';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
+import { Line } from './group';
 import { Press } from './press';
 import { Text } from './text';
 
 const COMMON = [250, 500, 1000];
 
-/** Weight in grams: type it or tap a common one. Tapping the chosen one again clears it. */
+/** Weight in grams: type it or tap a common one. Tapping the chosen one again clears it. A row of a group. */
 export function WeightField({ value, each, onChange }: { value: number | null; each?: boolean; onChange: (grams: number | null) => void }) {
   const theme = useTheme();
   const t = useStrings();
   const label = each ? t.weightEach : t.weight;
   return (
-    <View style={[styles.box, { backgroundColor: theme.card }]}>
-      <View style={styles.row}>
-        <View style={styles.words}>
-          <Text variant="strong">{label}</Text>
-          <Text variant="note">{t.weightOptional}</Text>
-        </View>
+    <View>
+      <Line label={label} note={t.weightOptional}>
         <View style={[styles.field, { backgroundColor: theme.soft }]}>
           <TextInput
             value={value ? String(value) : ''}
@@ -35,10 +32,10 @@ export function WeightField({ value, each, onChange }: { value: number | null; e
             selectTextOnFocus
             style={[styles.input, { color: theme.ink }]}
           />
-          <Text variant="h3">g</Text>
+          <Text>g</Text>
         </View>
-      </View>
-      <View style={styles.row}>
+      </Line>
+      <View style={styles.common}>
         {COMMON.map((grams) => {
           const on = grams === value;
           return (
@@ -46,10 +43,11 @@ export function WeightField({ value, each, onChange }: { value: number | null; e
               key={grams}
               label={t.grams(grams)}
               accessibilityState={{ selected: on }}
+              hitSlop={{ top: 4, bottom: 6 }}
               onPress={() => onChange(on ? null : grams)}
-              style={[styles.common, { backgroundColor: on ? theme.strong : theme.soft }]}
+              style={[styles.pill, { backgroundColor: on ? theme.fill : theme.soft }]}
             >
-              <Text variant="strong" color={on ? theme.onStrong : theme.ink} center>
+              <Text variant="strong" color={on ? '#FFFFFF' : theme.tint} center>
                 {t.grams(grams)}
               </Text>
             </Press>
@@ -61,10 +59,8 @@ export function WeightField({ value, each, onChange }: { value: number | null; e
 }
 
 const styles = StyleSheet.create({
-  box: { padding: 10, borderRadius: 32, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  words: { flex: 1, paddingLeft: 10 },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 48, borderRadius: 24, paddingHorizontal: 16 },
-  input: { width: 62, height: 48, padding: 0, textAlign: 'right', fontFamily: fonts[800], fontSize: 17 },
-  common: { flex: 1, minHeight: 44, borderRadius: 22, justifyContent: 'center' },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, borderRadius: 18, paddingHorizontal: 14 },
+  input: { width: 56, height: 36, padding: 0, textAlign: 'right', fontSize: 17 },
+  common: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  pill: { flex: 1, minHeight: 34, borderRadius: 17, justifyContent: 'center' },
 });

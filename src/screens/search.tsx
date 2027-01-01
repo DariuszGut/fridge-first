@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/buttons';
 import { SearchField } from '@/components/search-field';
-import { ItemRow } from '@/components/rows';
-import { BackButton, Screen } from '@/components/screen';
+import { ItemRow, SectionTitle } from '@/components/rows';
+import { LargeTitle, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { productById } from '@/data/catalog';
 import { byFrozenOn, byUrgency } from '@/domain/freshness';
@@ -13,10 +13,8 @@ import type { Item } from '@/domain/types';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { useItems } from '@/state/store';
-import { useTheme } from '@/theme';
 
 export function Search() {
-  const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
   const today = useToday();
@@ -32,30 +30,26 @@ export function Search() {
   const open = (i: Item) => router.push({ pathname: '/item/[id]', params: { id: i.id } });
 
   return (
-    <Screen>
-      <View style={styles.top}>
-        <BackButton />
-        <View style={styles.fill}>
-          <SearchField value={query} onChange={setQuery} placeholder={t.searchPlaceholder} label={t.search} />
-        </View>
-      </View>
+    <Screen tab add="fridge">
+      <LargeTitle title={t.searchTab} />
+      <SearchField value={query} onChange={setQuery} placeholder={t.searchPlaceholder} label={t.search} />
       {groups.map((g) => (
-        <View key={g.title} style={styles.group}>
-          <Text variant="h2">{g.title}</Text>
-          {g.items.map((i) => (
-            <ItemRow key={i.id} item={i} today={today} onPress={() => open(i)} />
+        <View key={g.title}>
+          <SectionTitle title={g.title} />
+          {g.items.map((i, n) => (
+            <ItemRow key={i.id} item={i} today={today} last={n === g.items.length - 1} onPress={() => open(i)} />
           ))}
         </View>
       ))}
       {!groups.length && text ? (
         <View style={styles.none}>
-          <Text variant="hero" center accessibilityRole="header">
+          <Text variant="h2" center>
             {t.nothingFound}
           </Text>
-          <Text center color={theme.muted}>
+          <Text variant="sub" center>
             {t.nothingFoundText}
           </Text>
-          <Button icon="plus" title={t.addNamed(text)} onPress={() => router.replace({ pathname: '/add', params: { q: text } })} style={styles.add} />
+          <Button icon="plus" title={t.addNamed(text)} onPress={() => router.push({ pathname: '/add', params: { q: text } })} style={styles.add} />
         </View>
       ) : null}
     </Screen>
@@ -63,9 +57,6 @@ export function Search() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  group: { marginTop: 22, gap: 8 },
   none: { marginTop: 60, gap: 8 },
   add: { marginTop: 12 },
 });

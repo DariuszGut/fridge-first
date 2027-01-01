@@ -1,16 +1,16 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 import { MAX_NOTE } from '@/domain/form';
 import { useStrings } from '@/hooks/use-strings';
-import { fonts, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Text } from './text';
 
-/** Free text about a product, for example its brand. */
+/** Free text about a product, for example its brand. A row of a group. */
 export function NoteField({ value, onChange }: { value: string | null; onChange: (note: string) => void }) {
   const theme = useTheme();
   const t = useStrings();
   return (
-    <View style={[styles.box, { backgroundColor: theme.card }]}>
-      <Text variant="strong">{t.noteTitle}</Text>
+    <View style={styles.box}>
+      <Text>{t.noteTitle}</Text>
       <TextInput
         value={value ?? ''}
         onChangeText={onChange}
@@ -26,6 +26,6 @@ export function NoteField({ value, onChange }: { value: string | null; onChange:
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: 28, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8 },
-  input: { minHeight: 52, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 0, fontFamily: fonts[500], fontSize: 16, textAlignVertical: 'top' },
+  box: { paddingHorizontal: 16, paddingTop: 13, paddingBottom: 6 },
+  input: { minHeight: 48, paddingTop: 2, paddingBottom: 6, paddingHorizontal: 0, fontSize: 15, textAlignVertical: 'top' },
 });

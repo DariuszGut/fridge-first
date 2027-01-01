@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { ItemRow } from '@/components/rows';
-import { BackButton, Screen } from '@/components/screen';
+import { LargeTitle, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { addDays } from '@/domain/dates';
 import { byUrgency, daysLeft, SOON_DAYS } from '@/domain/freshness';
@@ -21,11 +21,8 @@ export function Soon() {
     .sort(byUrgency);
 
   return (
-    <Screen>
-      <BackButton />
-      <Text variant="h1" style={styles.title}>
-        {t.soonTitle}
-      </Text>
+    <Screen back>
+      <LargeTitle title={t.soonTitle} />
       {Array.from({ length: SOON_DAYS + 1 }, (_, n) => {
         const day = addDays(today, n);
         const due = items.filter((i) => daysLeft(i, today) === n);
@@ -34,15 +31,13 @@ export function Soon() {
         return (
           <View key={day} style={styles.day}>
             <Text variant="h2">
-              {head.charAt(0).toUpperCase() + head.slice(1)} <Text color={theme.muted}>{rest}</Text>
+              {head.charAt(0).toUpperCase() + head.slice(1)} <Text variant="h2" color={theme.muted}>{rest}</Text>
             </Text>
-            {due.map((i) => (
-              <ItemRow key={i.id} item={i} today={today} onPress={() => router.push({ pathname: '/item/[id]', params: { id: i.id } })} />
+            {due.map((i, n) => (
+              <ItemRow key={i.id} item={i} today={today} last={n === due.length - 1} onPress={() => router.push({ pathname: '/item/[id]', params: { id: i.id } })} />
             ))}
             {due.length ? null : (
-              <View style={[styles.none, { borderColor: theme.dashed }]}>
-                <Text color={theme.muted}>{t.soonNothing}</Text>
-              </View>
+              <Text variant="sub">{t.soonNothing}</Text>
             )}
           </View>
         );
@@ -52,7 +47,5 @@ export function Soon() {
 }
 
 const styles = StyleSheet.create({
-  title: { marginTop: 16, marginBottom: 14 },
-  day: { gap: 8, marginBottom: 18 },
-  none: { paddingHorizontal: 18, paddingVertical: 14, borderRadius: 24, borderWidth: 2, borderStyle: 'dashed' },
+  day: { marginBottom: 22 },
 });

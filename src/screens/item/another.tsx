@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Segments } from '@/components/buttons';
 import { DateField } from '@/components/date-field';
 import { DuplicateSheet } from '@/components/duplicate-sheet';
-import { Screen } from '@/components/screen';
-import { Text } from '@/components/text';
+import { Group } from '@/components/group';
+import { ProductHeader, Screen } from '@/components/screen';
 import { WeightField } from '@/components/weight-field';
 import { soldByWeight } from '@/data/catalog';
 import { anotherPackage, inDays } from '@/domain/form';
@@ -15,12 +15,10 @@ import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { addAll, newId } from '@/state/actions';
 import { useItems } from '@/state/store';
-import { useTheme } from '@/theme';
 import { Missing } from './missing';
 
 /** Two milks with different dates: everything is copied except the date. */
 export function AnotherPackage({ id }: { id: string }) {
-  const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
   const today = useToday();
@@ -41,8 +39,8 @@ export function AnotherPackage({ id }: { id: string }) {
   return (
     <>
       <Screen
-        stage={item.photo}
-        stageHeight={230}
+        grouped
+        back
         footer={
           <Button
             title={t.addToFridge}
@@ -54,8 +52,7 @@ export function AnotherPackage({ id }: { id: string }) {
           />
         }
       >
-        <Text variant="title">{t.anotherTitle}</Text>
-        <Text color={theme.muted}>{`${nameOf(item, language)}. ${t.anotherText}`}</Text>
+        <ProductHeader photo={item.photo} name={t.anotherTitle} note={`${nameOf(item, language)}. ${t.anotherText}`} />
         <View style={styles.fields}>
           <Segments
             title={t.newPackageDate}
@@ -67,8 +64,10 @@ export function AnotherPackage({ id }: { id: string }) {
               { value: 'month', label: t.inMonth },
             ]}
           />
-          <DateField label={t.exactDate} value={date} today={today} onChange={setDate} />
-          {item.grams || soldByWeight(item.productId) ? <WeightField value={grams} onChange={setGrams} /> : null}
+          <Group>
+            <DateField label={t.exactDate} value={date} today={today} onChange={setDate} />
+            {item.grams || soldByWeight(item.productId) ? <WeightField value={grams} onChange={setGrams} /> : null}
+          </Group>
         </View>
       </Screen>
       {twin ? <DuplicateSheet twin={twin} today={today} onMore={add} onChange={() => setTwin(null)} onCancel={() => router.dismissTo('/')} /> : null}
@@ -76,4 +75,4 @@ export function AnotherPackage({ id }: { id: string }) {
   );
 }
 
-const styles = StyleSheet.create({ fields: { marginTop: 18, gap: 12 } });
+const styles = StyleSheet.create({ fields: { gap: 20 } });

@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 const SHAPES = {
-  back: <Path d="M19 12H5M11 6L5 12L11 18" />,
+  back: <Path d="M15 5L8 12L15 19" />,
   plus: <Path d="M12 5V19M5 12H19" />,
   minus: <Path d="M5 12H19" />,
   check: <Path d="M5 12.5L10 17.5L19 7" />,
@@ -26,13 +26,6 @@ const SHAPES = {
       <Path d="M4 8H13M19 8H20M4 16H5M11 16H20" />
       <Circle cx="16" cy="8" r="2.6" />
       <Circle cx="8" cy="16" r="2.6" />
-    </>
-  ),
-  list: <Path d="M9 7H20M9 12H20M9 17H20M4.5 7H4.6M4.5 12H4.6M4.5 17H4.6" />,
-  shelves: (
-    <>
-      <Rect x="4" y="3" width="16" height="18" rx="2.5" />
-      <Path d="M4 9H20M4 15H20" />
     </>
   ),
   open: (
@@ -63,7 +56,7 @@ const SHAPES = {
 
 export type IconName = keyof typeof SHAPES;
 
-/** Decorative: the button around it carries the label for screen readers. */
+/** For Android and the browser; the iPhone uses Apple's own symbols (icon.ios.tsx). Decorative: the button around it carries the label for screen readers. */
 export function Icon({ name, color, size = 22, stroke = 2 }: { name: IconName; color: string; size?: number; stroke?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">

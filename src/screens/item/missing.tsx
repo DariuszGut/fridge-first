@@ -1,5 +1,4 @@
-import { View } from 'react-native';
-import { BackButton, Screen } from '@/components/screen';
+import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useStrings } from '@/hooks/use-strings';
 
@@ -7,13 +6,10 @@ import { useStrings } from '@/hooks/use-strings';
 export function Missing() {
   const t = useStrings();
   return (
-    <Screen>
-      <BackButton />
-      <View style={{ paddingTop: 80 }}>
-        <Text variant="hero" center>
-          {t.notFound}
-        </Text>
-      </View>
+    <Screen back>
+      <Text variant="h2" center style={{ paddingTop: 80 }}>
+        {t.notFound}
+      </Text>
     </Screen>
   );
 }
