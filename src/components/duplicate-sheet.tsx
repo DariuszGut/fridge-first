@@ -14,7 +14,7 @@ export function DuplicateSheet(props: { twin: Item; today: Day; onMore: () => vo
   const { note, colors } = describe(twin, today, t);
   return (
     <Sheet title={twin.place === 'freezer' ? t.duplicateFreezerTitle : t.duplicateTitle} text={t.duplicateText} onClose={props.onChange}>
-      <Row photo={twin.photo} cold={twin.place === 'freezer'} name={nameOf(twin, language)} note={note} right={<Tag text={t.pieces(twin.quantity)} colors={colors} />} />
+      <Row photo={twin.photo} cold={twin.place === 'freezer'} name={nameOf(twin, language)} note={twin.grams ? `${t.grams(twin.grams)}, ${note}` : note} right={<Tag text={t.pieces(twin.quantity)} colors={colors} />} />
       <Button title={t.duplicateMore} onPress={props.onMore} />
       <Button kind="outline" title={t.duplicateChange} onPress={props.onChange} />
       <Button kind="plain" title={t.duplicateCancel} onPress={props.onCancel} />

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Day } from '@/domain/dates';
 import type { Item, Photo as PhotoValue } from '@/domain/types';
-import { describe } from '@/hooks/describe';
+import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useTheme } from '@/theme';
 import { Photo } from './photo';
@@ -63,7 +63,7 @@ export function ItemRow({ item, today, onPress }: { item: Item; today: Day; onPr
   const language = useLanguage();
   const { note, tag, colors } = describe(item, today, t);
   const name = nameOf(item, language);
-  const fullNote = item.quantity > 1 ? `${t.pieces(item.quantity)}, ${note}` : note;
+  const fullNote = withAmount(item, note, t);
   return (
     <Press label={`${name}, ${tag}, ${fullNote}`} onPress={onPress} style={[styles.row, { backgroundColor: theme.card }]}>
       <PhotoTile photo={item.photo} cold={item.place === 'freezer'} />

@@ -17,7 +17,7 @@ export function AddDetails({ productId, name, place }: { productId: string | nul
   const [start] = useState(() => {
     const item = draft(productId, name, today);
     // Suggested days do not matter on the way into the freezer.
-    return place === 'freezer' ? setPlace({ item, dateSet: false }, 'freezer', today, { fridgeDays: 0, openedDays: null, packaged: false }).item : item;
+    return place === 'freezer' ? setPlace({ item, dateSet: false }, 'freezer', today, { fridgeDays: 0, openedDays: null, packaged: false, dateType: item.dateType }).item : item;
   });
   const add = (item: Item) => addAll([item], t.msgAdded(nameOf(item, language)));
 

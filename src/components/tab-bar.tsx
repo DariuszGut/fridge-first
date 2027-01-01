@@ -33,11 +33,11 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={() => (on ? undefined : navigateToTab(route.key))}
-              style={[styles.tab, on ? styles.tabOn : null]}
+              style={[styles.tab, on ? styles.tabOn : styles.tabOff]}
             >
               <Icon name={look.icon} color={on ? brand.ink : brand.white} />
               {on ? (
-                <Text variant="strong" color={brand.ink} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                <Text variant="strong" color={brand.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={styles.label}>
                   {look.label}
                 </Text>
               ) : null}
@@ -55,7 +55,10 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   place: { position: 'absolute', left: 0, right: 0, width: '100%', maxWidth: MAX_WIDTH, marginHorizontal: 'auto', paddingHorizontal: GUTTER, flexDirection: 'row', gap: 10 },
   bar: { flex: 1, height: BAR_HEIGHT, padding: 6, borderRadius: 32, flexDirection: 'row', alignItems: 'center', gap: 2, boxShadow: '0 10px 24px rgba(10,30,22,0.22)' },
-  tab: { flex: 1, height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  tabOn: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', backgroundColor: '#FFFFFF', paddingLeft: 14, paddingRight: 18, gap: 8 },
+  tab: { height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  // Both states set the same properties, and only the open tab may grow or shrink, so the three always add up to the bar.
+  tabOff: { flexGrow: 0, flexShrink: 0, flexBasis: 48, minWidth: 0, paddingHorizontal: 0, gap: 0, backgroundColor: 'transparent' },
+  tabOn: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: 10, gap: 7, backgroundColor: '#FFFFFF' },
+  label: { flexShrink: 1 },
   add: { width: BAR_HEIGHT, height: BAR_HEIGHT, borderRadius: 32, backgroundColor: brand.lime, alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 24px rgba(10,30,22,0.16)' },
 });

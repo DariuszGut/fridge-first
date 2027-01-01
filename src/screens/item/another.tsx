@@ -4,8 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Segments } from '@/components/buttons';
 import { DateField } from '@/components/date-field';
 import { DuplicateSheet } from '@/components/duplicate-sheet';
-import { Screen, Stage } from '@/components/screen';
+import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { WeightField } from '@/components/weight-field';
+import { soldByWeight } from '@/data/catalog';
 import { anotherPackage, inDays } from '@/domain/form';
 import { findDuplicate } from '@/domain/inventory';
 import type { Item } from '@/domain/types';
@@ -27,23 +29,25 @@ export function AnotherPackage({ id }: { id: string }) {
   const item = items.find((i) => i.id === id);
   const quick = inDays(today);
   const [date, setDate] = useState(quick.week);
+  const [grams, setGrams] = useState(item?.grams ?? null);
   const [twin, setTwin] = useState<Item | null>(null);
   if (!item) return <Missing />;
 
   const add = () => {
-    addAll([anotherPackage(item, newId(), date, today)], t.msgAdded(nameOf(item, language)));
+    addAll([{ ...anotherPackage(item, newId(), date, today), grams }], t.msgAdded(nameOf(item, language)));
     router.dismissTo('/');
   };
   const value = date === quick.week ? 'week' : date === quick.twoWeeks ? 'twoWeeks' : date === quick.month ? 'month' : null;
   return (
     <>
       <Screen
-        top={<Stage photo={item.photo} height={230} />}
+        stage={item.photo}
+        stageHeight={230}
         footer={
           <Button
             title={t.addToFridge}
             onPress={() => {
-              const same = findDuplicate(items, anotherPackage(item, 'new', date, today));
+              const same = findDuplicate(items, { ...anotherPackage(item, 'new', date, today), grams });
               if (same) setTwin(same);
               else add();
             }}
@@ -64,6 +68,7 @@ export function AnotherPackage({ id }: { id: string }) {
             ]}
           />
           <DateField label={t.exactDate} value={date} today={today} onChange={setDate} />
+          {item.grams || soldByWeight(item.productId) ? <WeightField value={grams} onChange={setGrams} /> : null}
         </View>
       </Screen>
       {twin ? <DuplicateSheet twin={twin} today={today} onMore={add} onChange={() => setTwin(null)} onCancel={() => router.dismissTo('/')} /> : null}

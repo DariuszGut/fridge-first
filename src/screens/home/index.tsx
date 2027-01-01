@@ -12,7 +12,7 @@ import { Text } from '@/components/text';
 import type { Day } from '@/domain/dates';
 import { byUrgency, daysLeft, urgencyOf } from '@/domain/freshness';
 import type { Item } from '@/domain/types';
-import { describe } from '@/hooks/describe';
+import { amountOf, describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import type { Strings } from '@/i18n/strings';
@@ -145,7 +145,7 @@ function TodayCards({ items, today, onOpen }: { items: Item[]; today: Day; onOpe
               {name}
             </Text>
             <Text variant="note" color={brand.onGreenMuted}>
-              {item.quantity > 1 ? `${t.pieces(item.quantity)}, ${note}` : note}
+              {withAmount(item, note, t)}
             </Text>
           </View>
         </Press>
@@ -178,7 +178,7 @@ function NextCard({ item, today, onOpen }: { item: Item; today: Day; onOpen: () 
         <Text variant="hero" color={brand.ink} numberOfLines={2} style={styles.cardName}>
           {name}
         </Text>
-        <Text color={brand.ink}>{tag}</Text>
+        <Text color={brand.ink}>{[amountOf(item, t), tag].filter(Boolean).join(', ')}</Text>
       </View>
     </Press>
   );
@@ -196,7 +196,7 @@ function PastCard({ item, today, onOpen }: { item: Item; today: Day; onOpen: () 
         <PhotoTile photo={item.photo} />
         <View style={styles.fill}>
           <Text variant="h3">{name}</Text>
-          <Text variant="note">{item.quantity > 1 ? `${t.pieces(item.quantity)}, ${note}` : note}</Text>
+          <Text variant="note">{withAmount(item, note, t)}</Text>
         </View>
         <Tag text={tag} colors={colors} />
       </Press>

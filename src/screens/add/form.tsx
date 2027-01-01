@@ -6,14 +6,15 @@ import { DuplicateSheet } from '@/components/duplicate-sheet';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
-import { Screen, Stage } from '@/components/screen';
+import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { CUSTOM_DAYS, productById } from '@/data/catalog';
+import { WeightField } from '@/components/weight-field';
+import { CUSTOM_DAYS, productById, soldByWeight } from '@/data/catalog';
 import { addDays, daysBetween, type Day } from '@/domain/dates';
 import { urgencyOf } from '@/domain/freshness';
-import { setDate, setDateType, setFrozenOn, setOpened, setPlace, setQuantity, type FormState } from '@/domain/form';
+import { dateKindOf, limitOf, MAX_LIMIT, setDate, setDateKind, setFrozenOn, setGrams, setLimit, setOpened, setPlace, setQuantity, type DateKind, type FormState } from '@/domain/form';
 import { findDuplicate } from '@/domain/inventory';
-import type { DateType, Item } from '@/domain/types';
+import type { Item } from '@/domain/types';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useItems } from '@/state/store';
 import { tags, useTheme } from '@/theme';
@@ -43,11 +44,15 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
     fridgeDays: product ? (product.fridgeDays ?? CUSTOM_DAYS.fridge) : CUSTOM_DAYS.fridge,
     openedDays: product ? product.openedDays : CUSTOM_DAYS.opened,
     packaged: product ? product.packaged : true,
+    dateType: product?.dateType ?? ('bestBefore' as const),
   };
   const freezerOnly = product?.fridgeDays === null;
   const frozen = item.place === 'freezer';
   const canOpen = suggestion.packaged && suggestion.openedDays !== null;
-  const printed = suggestion.packaged && !item.openedOn;
+  const kind = dateKindOf(item, suggestion);
+  const printed = !item.openedOn && kind !== 'none';
+  const limited = !item.openedOn && kind === 'none';
+  const limit = limitOf(item);
   const left = item.eatBy ? daysBetween(today, item.eatBy) : 0;
   const urgency = urgencyOf(item, today);
 
@@ -75,11 +80,9 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
   return (
     <>
       <Screen
-        top={
-          <Stage photo={item.photo} height={230}>
-            <Button compact kind="card" icon="camera" title={t.changePhoto} onPress={() => setPhotoOpen(true)} />
-          </Stage>
-        }
+        stage={item.photo}
+        stageHeight={230}
+        stageAction={<Button compact kind="card" icon="camera" title={t.changePhoto} onPress={() => setPhotoOpen(true)} />}
         footer={
           editing || !onSaveAndNext ? (
             <Button kind={frozen ? 'blue' : 'green'} title={editing ? t.save : t.addFinish} onPress={() => save(onSave)} />
@@ -138,8 +141,35 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
               {item.openedOn ? (
                 <Segments title={t.whenOpened} options={ago} value={agoOf(item.openedOn)} onChange={(v) => setForm(setOpened(form, addDays(today, -Number(v)), suggestion))} />
               ) : null}
-              <DateField label={printed ? t.packageDate : t.eatBy} value={item.eatBy ?? today} today={today} onChange={(d) => setForm(setDate(form, d, suggestion))} />
-              {printed ? <DateTypeChoice value={item.dateType} onChange={(d) => setForm(setDateType(form, d))} /> : null}
+              {limited ? (
+                <>
+                  <Segments
+                    title={t.limitTitle}
+                    value={(['3', '7', '14', '30'] as const).find((v) => Number(v) === limit) ?? null}
+                    onChange={(v) => setForm(setLimit(form, Number(v)))}
+                    options={(['3', '7', '14', '30'] as const).map((value) => ({ value, label: t.limitDays(Number(value)) }))}
+                  />
+                  <View style={[styles.quantity, { backgroundColor: theme.card }]}>
+                    <View style={styles.fill}>
+                      <Text variant="note">{t.eatBy}</Text>
+                      <Text variant="h3">{t.date(item.eatBy ?? today)}</Text>
+                    </View>
+                    <Stepper
+                      value={t.limitDays(limit)}
+                      label={t.limitTitle}
+                      less={t.less}
+                      more={t.more}
+                      lessOff={limit <= 1}
+                      moreOff={limit >= MAX_LIMIT}
+                      onLess={() => setForm(setLimit(form, limit - 1))}
+                      onMore={() => setForm(setLimit(form, limit + 1))}
+                    />
+                  </View>
+                </>
+              ) : (
+                <DateField label={printed ? t.packageDate : t.eatBy} value={item.eatBy ?? today} today={today} onChange={(d) => setForm(setDate(form, d))} />
+              )}
+              {item.openedOn ? null : <DateKindChoice value={kind} onChange={(k) => setForm(setDateKind(form, k, suggestion))} />}
             </>
           )}
 
@@ -158,6 +188,9 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
               onMore={() => setForm(setQuantity(form, item.quantity + 1))}
             />
           </View>
+          {item.grams || soldByWeight(item.productId) ? (
+            <WeightField value={item.grams} each={item.quantity > 1} onChange={(grams) => setForm((f) => setGrams(f, grams))} />
+          ) : null}
         </View>
       </Screen>
       {photoOpen ? (
@@ -178,18 +211,19 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
   );
 }
 
-/** The two printed wordings mean different things after the date, so the app has to know which one it is. */
-function DateTypeChoice({ value, onChange }: { value: DateType; onChange: (d: DateType) => void }) {
+/** The two printed wordings mean different things after the date, and loose food has no date at all. */
+function DateKindChoice({ value, onChange }: { value: DateKind; onChange: (d: DateKind) => void }) {
   const theme = useTheme();
   const t = useStrings();
   const options = [
     { value: 'useBy' as const, label: t.useBy, examples: t.useByExamples },
     { value: 'bestBefore' as const, label: t.bestBefore, examples: t.bestBeforeExamples },
+    { value: 'none' as const, label: t.noDate, examples: t.noDateExamples },
   ];
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t.whichLabel}>
       <FieldTitle>{t.whichLabel}</FieldTitle>
-      <View style={styles.two}>
+      <View style={styles.types}>
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -199,7 +233,7 @@ function DateTypeChoice({ value, onChange }: { value: DateType; onChange: (d: Da
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => onChange(o.value)}
-              style={[styles.type, { backgroundColor: theme.card, borderColor: on ? theme.outline : 'transparent' }]}
+              style={[styles.type, o.value === 'none' ? styles.wide : null, { backgroundColor: theme.card, borderColor: on ? theme.outline : 'transparent' }]}
             >
               <Text variant="strong">{o.label}</Text>
               <Text variant="note">{o.examples}</Text>
@@ -218,5 +252,7 @@ const styles = StyleSheet.create({
   two: { flexDirection: 'row', gap: 8 },
   info: { borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14 },
   quantity: { flexDirection: 'row', alignItems: 'center', padding: 10, paddingLeft: 20, borderRadius: 32 },
-  type: { flex: 1, borderRadius: 24, borderWidth: 3, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  type: { flexGrow: 1, flexShrink: 1, flexBasis: '40%', borderRadius: 24, borderWidth: 3, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
+  wide: { flexBasis: '100%' },
 });

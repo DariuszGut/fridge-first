@@ -11,7 +11,7 @@ import type { Day } from '@/domain/dates';
 import { urgencyOf } from '@/domain/freshness';
 import { packShelves } from '@/domain/shelves';
 import type { Item } from '@/domain/types';
-import { describe } from '@/hooks/describe';
+import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { finish } from '@/state/actions';
 import { outlines, useTheme } from '@/theme';
@@ -129,11 +129,11 @@ function Chosen({ item, today, onOpen }: { item: Item; today: Day; onOpen: () =>
   const quick = item.quantity === 1 && urgencyOf(item, today) !== 'past';
   return (
     <View style={[styles.chosen, { backgroundColor: theme.card }]} accessibilityLiveRegion="polite">
-      <Press label={`${name}, ${tag}, ${note}`} onPress={onOpen} style={styles.chosenMain}>
+      <Press label={`${name}, ${tag}, ${withAmount(item, note, t)}`} onPress={onOpen} style={styles.chosenMain}>
         <PhotoTile photo={item.photo} />
         <View style={styles.chosenWords}>
           <Text variant="h3">{name}</Text>
-          <Text variant="note">{note}</Text>
+          <Text variant="note">{withAmount(item, note, t)}</Text>
         </View>
         <Tag text={tag} colors={colors} />
       </Press>

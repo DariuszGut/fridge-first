@@ -60,7 +60,7 @@ export function markStillGood(items: Item[], id: string, today: Day): Item[] {
 const sameName = (a: string | null, b: string | null) =>
   (a ?? '').trim().toLocaleLowerCase() === (b ?? '').trim().toLocaleLowerCase();
 
-/** The same product with the same date, in the same place and in the same state. */
+/** The same product with the same date and weight, in the same place and in the same state. */
 export function findDuplicate(items: Item[], candidate: Item): Item | undefined {
   return items.find(
     (i) =>
@@ -70,6 +70,7 @@ export function findDuplicate(items: Item[], candidate: Item): Item | undefined 
       i.place === candidate.place &&
       i.eatBy === candidate.eatBy &&
       i.openedOn === candidate.openedOn &&
+      i.grams === candidate.grams &&
       (i.place === 'fridge' || i.frozenOn === candidate.frozenOn),
   );
 }

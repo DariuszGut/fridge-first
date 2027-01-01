@@ -6,12 +6,12 @@ import { Icon, type IconName } from '@/components/icon';
 import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
-import { Screen, Stage, useGoBack } from '@/components/screen';
+import { Screen, useGoBack } from '@/components/screen';
 import { Text } from '@/components/text';
 import { daysBetween, type Day } from '@/domain/dates';
 import { daysLeft, urgencyOf } from '@/domain/freshness';
 import type { Item, Outcome } from '@/domain/types';
-import { describe, frozenFor } from '@/hooks/describe';
+import { describe, frozenFor, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { finish, freeze, open, openedDaysOf, stillGood } from '@/state/actions';
@@ -76,14 +76,14 @@ function Details({ item }: { item: Item }) {
   );
 
   return (
-    <Screen top={<Stage photo={item.photo} />} footer={footer}>
+    <Screen stage={item.photo} footer={footer}>
       <View style={styles.title}>
         <Text variant="title" style={styles.fill}>
           {name}
         </Text>
         {frozen ? null : <Tag text={urgency === 'today' ? t.eatToday : tag} colors={colors} />}
       </View>
-      <Text color={theme.muted}>{past ? t.daysPast(-left) : note}</Text>
+      <Text color={theme.muted}>{withAmount(item, past ? t.daysPast(-left) : note, t)}</Text>
 
       <View style={styles.body}>
         {frozen ? <Frozen item={item} today={today} /> : null}
@@ -161,7 +161,12 @@ function PastNote({ item, unsafe }: { item: Item; unsafe: boolean }) {
   const theme = useTheme();
   const t = useStrings();
   const opened = item.basis === 'opened';
-  const [title, text] = !unsafe ? [t.pastBestTitle, t.pastBestText] : opened ? [t.pastOpenedTitle, t.pastOpenedText] : [t.pastUseByTitle, t.pastUseByText];
+  const limit = item.basis === 'limit' || item.basis === 'estimate';
+  const [title, text] = !unsafe
+    ? [t.pastBestTitle, limit ? t.pastLimitBestText : t.pastBestText]
+    : limit
+      ? [t.pastLimitTitle, t.pastLimitText]
+      : opened ? [t.pastOpenedTitle, t.pastOpenedText] : [t.pastUseByTitle, t.pastUseByText];
   const ink = unsafe ? theme.onStrong : brand.ink;
   return (
     <View style={[styles.panel, { backgroundColor: unsafe ? theme.strong : '#FFD267' }]}>

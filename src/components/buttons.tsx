@@ -130,5 +130,5 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 46, borderRadius: 23, paddingHorizontal: 6, paddingVertical: 6, justifyContent: 'center' },
   fieldTitle: { marginBottom: 8, marginLeft: 4 },
   stepper: { flexDirection: 'row', alignItems: 'center' },
-  count: { minWidth: 34 },
+  count: { minWidth: 34, paddingHorizontal: 8 },
 });

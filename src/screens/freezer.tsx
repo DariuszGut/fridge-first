@@ -11,7 +11,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { byFrozenOn } from '@/domain/freshness';
 import type { Item } from '@/domain/types';
-import { frozenFor } from '@/hooks/describe';
+import { frozenFor, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { finish } from '@/state/actions';
@@ -69,7 +69,7 @@ export function Freezer() {
           <Text variant="hero" color={brand.white} numberOfLines={2} style={styles.cardName}>
             {name}
           </Text>
-          <Text variant="note" color={brand.onBlueMuted}>{`${frozenFor(first, today, t)}, ${since}`}</Text>
+          <Text variant="note" color={brand.onBlueMuted}>{withAmount(first, `${frozenFor(first, today, t)}, ${since}`, t)}</Text>
         </Press>
         <View style={styles.cardAction}>
           <Button compact icon="check" kind="lime" title={t.takenOut} label={`${name}: ${t.takenOut}`} onPress={() => takeOut(first)} style={styles.white} />
@@ -90,7 +90,7 @@ export function Freezer() {
                 photo={i.photo}
                 cold
                 name={rowName}
-                note={i.quantity > 1 ? `${t.pieces(i.quantity)}, ${note}` : note}
+                note={withAmount(i, note, t)}
                 onPress={() => open(i)}
                 right={
                   <>

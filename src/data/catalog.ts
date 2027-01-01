@@ -48,6 +48,12 @@ export function productById(id: string | null | undefined): Product | undefined 
   return id ? BY_ID.get(id) : undefined;
 }
 
+/** Meat and fish are sold by weight; products the person named themselves may be too. */
+export function soldByWeight(id: string | null): boolean {
+  const product = productById(id);
+  return !product || product.category === 'meat' || product.category === 'fish';
+}
+
 /** Shown before the person has added anything of their own. */
 export const POPULAR = ['milk', 'eggs', 'butter', 'yogurt', 'ham', 'cheese', 'tomatoes', 'carrots', 'spinach', 'chicken', 'mozzarella', 'leftovers'];
 

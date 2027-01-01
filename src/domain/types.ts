@@ -4,8 +4,8 @@ import type { Day } from './dates';
 /** `useBy` is about safety, `bestBefore` is about quality. */
 export type DateType = 'useBy' | 'bestBefore';
 export type Place = 'fridge' | 'freezer';
-/** Where the eat-by date came from. */
-export type DateBasis = 'package' | 'opened' | 'estimate' | 'manual';
+/** Where the eat-by date came from. `limit`: no printed date, the person set how long it may stay. */
+export type DateBasis = 'package' | 'opened' | 'estimate' | 'manual' | 'limit';
 
 export type Photo = { kind: 'set'; key: PhotoKey } | { kind: 'own'; uri: string };
 
@@ -18,6 +18,8 @@ export type Item = {
   photo: Photo;
   place: Place;
   quantity: number;
+  /** Weight of one piece; null when nobody entered it. */
+  grams: number | null;
   addedOn: Day;
   openedOn: Day | null;
   /** Null in the freezer, where nothing has a due date. */

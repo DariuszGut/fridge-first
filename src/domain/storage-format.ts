@@ -1,5 +1,6 @@
 import { PHOTOS } from '@/data/photos';
 import { isDay } from './dates';
+import { MAX_GRAMS } from './form';
 import type { AppData, Item, LogEntry, Settings } from './types';
 
 export const DEFAULT_SETTINGS: Settings = { language: null, reminder: false, reminderAt: 8 * 60, view: 'list' };
@@ -29,10 +30,11 @@ function readItem(value: unknown): Item | null {
     photo: own ? { kind: 'own', uri: own } : { kind: 'set', key },
     place,
     quantity: typeof r.quantity === 'number' && r.quantity >= 1 ? Math.min(99, Math.floor(r.quantity)) : 1,
+    grams: typeof r.grams === 'number' && r.grams >= 1 ? Math.min(MAX_GRAMS, Math.floor(r.grams)) : null,
     addedOn,
     openedOn: day(r.openedOn),
     eatBy: place === 'freezer' ? null : (day(r.eatBy) ?? addedOn),
-    basis: oneOf(r.basis, ['package', 'opened', 'estimate', 'manual'] as const, 'manual'),
+    basis: oneOf(r.basis, ['package', 'opened', 'estimate', 'manual', 'limit'] as const, 'manual'),
     dateType: oneOf(r.dateType, ['useBy', 'bestBefore'] as const, 'useBy'),
     recheckOn: place === 'freezer' ? null : day(r.recheckOn),
     frozenOn: place === 'freezer' ? (day(r.frozenOn) ?? addedOn) : null,

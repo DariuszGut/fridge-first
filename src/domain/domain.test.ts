@@ -1,7 +1,7 @@
 import { CUSTOM_DAYS, POPULAR, productById, PRODUCTS } from '@/data/catalog';
 import { PHOTOS } from '@/data/photos';
 import { addDays, dayOf, daysBetween, isDay, monthGrid, spanOf } from './dates';
-import { anotherPackage, setDate, setOpened, setPlace, type FormState } from './form';
+import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, setOpened, setPlace, type FormState } from './form';
 import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
 import { matchRank } from './search';
@@ -17,6 +17,7 @@ const item = (over: Partial<Item> = {}): Item => ({
   photo: { kind: 'set', key: 'mleko_karton' },
   place: 'fridge',
   quantity: 1,
+  grams: null,
   addedOn: '2026-12-28',
   openedOn: null,
   eatBy: '2027-01-05',
@@ -107,6 +108,7 @@ describe('inventory', () => {
     expect(findDuplicate(have, item({ id: 'b', eatBy: '2027-01-06' }))).toBeUndefined();
     expect(findDuplicate(have, item({ id: 'b', openedOn: TODAY }))).toBeUndefined();
     expect(findDuplicate([item({ productId: null, name: 'Pesto' })], item({ id: 'b', productId: null, name: ' pesto ' }))?.id).toBe('a');
+    expect(findDuplicate(have, item({ id: 'b', grams: 500 }))).toBeUndefined();
     expect(addPieces(have, 'a', 2)[0].quantity).toBe(3);
   });
   it('lists every recent product once, newest first', () => {
@@ -120,19 +122,32 @@ describe('inventory', () => {
 });
 
 describe('form', () => {
-  const s = { fridgeDays: 7, openedDays: 3, packaged: true };
+  const s = { fridgeDays: 7, openedDays: 3, packaged: true, dateType: 'useBy' as const };
   const start: FormState = { item: item({ addedOn: TODAY, eatBy: '2027-01-07', basis: 'estimate' }), dateSet: false };
   it('follows opened and closed until the date is set', () => {
     const opened = setOpened(start, '2026-12-30', s);
     expect(opened.item).toMatchObject({ eatBy: '2027-01-02', basis: 'opened' });
     expect(setOpened(opened, null, s).item).toMatchObject({ eatBy: '2027-01-07', basis: 'estimate', openedOn: null });
-    expect(setDate(start, '2027-01-20', s).item.basis).toBe('package');
-    expect(setDate(opened, '2027-01-20', s).item.basis).toBe('manual');
+    expect(setDate(start, '2027-01-20').item.basis).toBe('package');
+    expect(setDate(opened, '2027-01-20').item.basis).toBe('manual');
   });
   it('moves both ways between fridge and freezer', () => {
     const frozen = setPlace(start, 'freezer', TODAY, s);
     expect(frozen.item).toMatchObject({ eatBy: null, frozenOn: TODAY });
     expect(setPlace(frozen, 'fridge', TODAY, s).item).toMatchObject({ eatBy: '2027-01-07', frozenOn: null });
+  });
+  it('lets the person set a limit when there is no printed date', () => {
+    const none = setDateKind(start, 'none', s);
+    expect(none.item).toMatchObject({ basis: 'limit', dateType: 'useBy', eatBy: '2027-01-07' });
+    const ten = setLimit(none, 10);
+    expect([limitOf(ten.item), ten.item.eatBy, dateKindOf(ten.item, s)]).toEqual([10, '2027-01-10', 'none']);
+    expect(setLimit(none, 0).item.eatBy).toBe('2027-01-01');
+    expect(setDateKind(ten, 'bestBefore', s).item).toMatchObject({ basis: 'package', dateType: 'bestBefore', eatBy: '2027-01-10' });
+  });
+  it('treats loose products as having no date until told otherwise', () => {
+    const loose = { ...s, packaged: false };
+    expect(dateKindOf(start.item, loose)).toBe('none');
+    expect(dateKindOf(setDateKind(start, 'bestBefore', loose).item, loose)).toBe('bestBefore');
   });
   it('makes a closed second package', () => {
     expect(anotherPackage(item({ openedOn: TODAY, quantity: 3 }), 'n', '2027-02-01', TODAY)).toMatchObject({ id: 'n', quantity: 1, openedOn: null, basis: 'package' });
@@ -167,13 +182,13 @@ describe('shelves', () => {
 
 describe('saved data', () => {
   it('survives a round trip', () => {
-    const data = { ...EMPTY_DATA, items: [item(), item({ id: 'f', place: 'freezer', eatBy: null, basis: 'manual', frozenOn: TODAY })] };
+    const data = { ...EMPTY_DATA, items: [item({ grams: 500, basis: 'limit' }), item({ id: 'f', place: 'freezer', eatBy: null, basis: 'manual', frozenOn: TODAY })] };
     expect(parseData(JSON.stringify(data))).toEqual(data);
   });
   it('skips damaged entries and keeps the rest', () => {
-    const data = parseData(JSON.stringify({ items: [null, 5, { id: 'x' }, { ...item(), quantity: -3, photo: { kind: 'set', key: 'gone' } }], settings: { reminderAt: 9999 } }));
+    const data = parseData(JSON.stringify({ items: [null, 5, { id: 'x' }, { ...item(), quantity: -3, grams: 'x', photo: { kind: 'set', key: 'gone' } }], settings: { reminderAt: 9999 } }));
     expect(data.items).toHaveLength(1);
-    expect(data.items[0]).toMatchObject({ quantity: 1, photo: { kind: 'set', key: 'pojemnik' } });
+    expect(data.items[0]).toMatchObject({ quantity: 1, grams: null, photo: { kind: 'set', key: 'pojemnik' } });
     expect(data.settings.reminderAt).toBe(480);
     expect(() => parseData('{broken')).toThrow();
   });

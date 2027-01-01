@@ -25,22 +25,35 @@ export function useBarSpace() {
   return BAR_HEIGHT + Math.max(insets.bottom, 16) + 20;
 }
 
-/** A scrolling screen; `footer` stays at the bottom, `top` goes edge to edge above the padding. */
-export function Screen(props: { children: ReactNode; top?: ReactNode; footer?: ReactNode; bar?: boolean }) {
+/** Above the scrolling part, so the back button never slides under the clock. */
+const HEADER = 48 + 10;
+
+/** A scrolling screen; `footer` stays at the bottom, `top` goes edge to edge. With a `stage` the product and the back button come first. */
+export function Screen(props: { children: ReactNode; top?: ReactNode; stage?: PhotoValue; stageHeight?: number; stageAction?: ReactNode; footer?: ReactNode; bar?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   return (
     <View style={[styles.fill, { backgroundColor: theme.bg }]}>
+      {props.stage ? (
+        <View style={{ paddingTop: insets.top + 12, paddingBottom: 10, backgroundColor: theme.stage }}>
+          <View style={[styles.column, styles.back]}>
+            <BackButton />
+            {props.stageAction}
+          </View>
+        </View>
+      ) : null}
       <ScrollView
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: props.top ? 0 : insets.top + 12, paddingBottom: props.bar ? barSpace : props.footer ? 20 : insets.bottom + 28 }}
+        contentContainerStyle={{ paddingTop: props.stage || props.top ? 0 : insets.top + 12, paddingBottom: props.bar ? barSpace : props.footer ? 20 : insets.bottom + 28 }}
       >
         {props.top}
-        <View style={[styles.column, props.top ? { paddingTop: 18 } : null]}>{props.children}</View>
+        {props.stage ? <Stage photo={props.stage} height={(props.stageHeight ?? 270) - HEADER} /> : null}
+        <View style={[styles.column, props.stage || props.top ? { paddingTop: 18 } : null]}>{props.children}</View>
       </ScrollView>
       {props.footer ? (
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) + 4, paddingTop: 8, backgroundColor: theme.bg }}>
@@ -53,12 +66,11 @@ export function Screen(props: { children: ReactNode; top?: ReactNode; footer?: R
 }
 
 /** The product on its stage at the top of a details or form screen. */
-export function Stage({ photo, height = 270, children }: { photo: PhotoValue; height?: number; children?: ReactNode }) {
+function Stage({ photo, height }: { photo: PhotoValue; height: number }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const size = height - 74;
+  const size = height - 26;
   return (
-    <View style={[styles.stage, { height: height + insets.top, backgroundColor: theme.stage }]}>
+    <View style={[styles.stage, { height, backgroundColor: theme.stage }]}>
       <Glow color={theme.stageGlow} />
       <View style={styles.standing}>
         {photo.kind === 'set' ? (
@@ -67,10 +79,6 @@ export function Stage({ photo, height = 270, children }: { photo: PhotoValue; he
           </View>
         ) : null}
         <Photo photo={photo} size={size} align="bottom" />
-      </View>
-      <View style={[styles.column, styles.back, { top: insets.top + 12 }]}>
-        <BackButton />
-        {children}
       </View>
     </View>
   );
@@ -83,5 +91,5 @@ const styles = StyleSheet.create({
   stage: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' },
   standing: { marginBottom: 20, alignItems: 'center' },
   shadow: { position: 'absolute', bottom: -10 },
-  back: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
+  back: { flexDirection: 'row', justifyContent: 'space-between' },
 });

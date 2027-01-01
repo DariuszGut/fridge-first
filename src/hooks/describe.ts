@@ -16,7 +16,7 @@ export function describe(item: Item, today: Day, t: Strings): { note: string; ta
     const unsafe = item.dateType === 'useBy';
     const date = item.eatBy ?? today;
     return {
-      note: item.basis === 'opened' && item.openedOn ? t.noteOpened(daysBetween(item.openedOn, today)) : unsafe ? t.noteUseBy(date) : t.noteBestBefore(date),
+      note: item.basis === 'opened' && item.openedOn ? t.noteOpened(daysBetween(item.openedOn, today)) : item.basis === 'limit' || item.basis === 'estimate' ? t.noteEstimate(item.addedOn) : unsafe ? t.noteUseBy(date) : t.noteBestBefore(date),
       tag: unsafe ? t.dontEat : t.checkIt,
       colors: unsafe ? tags.past : tags.soon,
     };
@@ -30,6 +30,18 @@ function noteOf(item: Item, today: Day, t: Strings): string {
   if (item.basis === 'package') return t.notePackage;
   if (item.basis === 'manual') return t.noteManual;
   return t.noteEstimate(item.addedOn);
+}
+
+/** Pieces and weight: "3 sztuki", "500 g" or "2 × 500 g"; null when there is nothing to say. */
+export function amountOf(item: Item, t: Strings): string | null {
+  if (item.grams) return item.quantity > 1 ? `${item.quantity}\u00a0× ${t.grams(item.grams)}` : t.grams(item.grams);
+  return item.quantity > 1 ? t.pieces(item.quantity) : null;
+}
+
+/** The amount, when known, followed by the note. */
+export function withAmount(item: Item, note: string, t: Strings): string {
+  const amount = amountOf(item, t);
+  return amount ? `${amount}, ${note}` : note;
 }
 
 export function frozenFor(item: Item, today: Day, t: Strings): string {
