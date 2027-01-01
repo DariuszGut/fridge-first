@@ -20,6 +20,7 @@ What it does:
 
 - **Eat first:** the most urgent food is always on top, with clear tags for today, the next 3 days and later.
 - **Full fridge view:** an open fridge where every product stands in its own place: a shelf, a drawer or the door. The app suggests the place and you can change it. Urgent products are outlined.
+- **In stock:** a plain list of names and amounts for a quick look in the shop, fridge and freezer together. A tap shows the dates and your notes.
 - **Suggested dates:** the app suggests an "eat by" date, shortens it when a package is opened, and lets you type in the printed date.
 - **"Use by" is not "best before":** after a "use by" date the app says not to eat it. After "best before" it says to check it first.
 - **Quick adding:** recently added products in one tap, several at once, another package with a different date, and a warning before you add the same thing twice.

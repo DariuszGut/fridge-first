@@ -7,6 +7,7 @@ import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
 import { matchRank } from './search';
 import { arrange } from './shelves';
+import { stockOf } from './stock';
 import { EMPTY_DATA, parseData } from './storage-format';
 import type { Item, Spot } from './types';
 
@@ -252,5 +253,28 @@ describe('product categories', () => {
   it('puts frozen food first when filling the freezer', () => {
     expect(productGroups('pl', 'freezer')[0].id).toBe('frozen');
     expect(productGroups('pl', 'fridge')[0].id).toBe('fruit');
+  });
+});
+
+describe('what is at home', () => {
+  const stock = (items: Item[]) => stockOf(items, (i) => i.name ?? i.productId ?? '', 'pl');
+  const lines = (items: Item[]) => stock(items).flatMap((g) => g.lines);
+  it('adds up packages of one product and keeps the most urgent first', () => {
+    const [milk] = lines([item({ id: 'a', quantity: 2, eatBy: '2027-01-09' }), item({ id: 'b', eatBy: '2027-01-02' })]);
+    expect(milk).toMatchObject({ pieces: 3, grams: null });
+    expect(milk.items.map((i) => i.id)).toEqual(['b', 'a']);
+  });
+  it('adds up weight only when every package has one', () => {
+    const meat = (id: string, grams: number | null, quantity = 1) => item({ id, productId: 'minced_meat', grams, quantity });
+    expect(lines([meat('a', 500, 2), meat('b', 250)])[0].grams).toBe(1250);
+    expect(lines([meat('a', null), meat('b', 250)])[0].grams).toBeNull();
+    expect(lines([meat('a', 250), meat('b', null)])[0].grams).toBeNull();
+  });
+  it('keeps the freezer apart and ignores capitals in names', () => {
+    const own = (id: string, over: Partial<Item>) => item({ id, productId: null, ...over });
+    expect(lines([own('a', { name: 'Pierogi' }), own('b', { name: 'pierogi ' }), own('c', { name: 'Pierogi', place: 'freezer', eatBy: null, frozenOn: TODAY })]).map((l) => l.pieces)).toEqual([2, 1]);
+  });
+  it('shows the main categories also when nothing is left', () => {
+    expect(stock([item()]).map((g) => [g.id, g.lines.length])).toEqual([['fruit', 0], ['vegetables', 0], ['meat', 0], ['dairy', 1]]);
   });
 });

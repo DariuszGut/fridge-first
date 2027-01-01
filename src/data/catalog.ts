@@ -76,6 +76,14 @@ const GROUPS: { id: GroupId; categories: Category[] }[] = [
   { id: 'other', categories: ['other'] },
 ];
 
+export const GROUP_IDS = GROUPS.map((g) => g.id);
+
+/** The category of a product; the ones people name themselves go to "other". */
+export function groupOf(productId: string | null): GroupId {
+  const category = productById(productId)?.category;
+  return GROUPS.find((g) => category && g.categories.includes(category))?.id ?? 'other';
+}
+
 /** Products by category, in alphabetical order; frozen food comes first when filling the freezer. */
 export function productGroups(language: 'en' | 'pl', place: Place): { id: GroupId; products: Product[] }[] {
   const groups = GROUPS.map(({ id, categories }) => ({

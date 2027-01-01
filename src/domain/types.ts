@@ -46,7 +46,7 @@ export type Settings = {
   reminder: boolean;
   /** Minutes after midnight. */
   reminderAt: number;
-  view: 'list' | 'shelves';
+  view: 'list' | 'shelves' | 'stock';
 };
 
 export type AppData = { version: 1; items: Item[]; log: LogEntry[]; settings: Settings };

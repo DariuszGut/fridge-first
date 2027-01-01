@@ -74,7 +74,7 @@ export function parseData(json: string): AppData {
       reminder: s.reminder === true,
       reminderAt:
         typeof s.reminderAt === 'number' && s.reminderAt >= 0 && s.reminderAt < 1440 ? Math.floor(s.reminderAt) : DEFAULT_SETTINGS.reminderAt,
-      view: oneOf(s.view, ['list', 'shelves'] as const, 'list'),
+      view: oneOf(s.view, ['list', 'shelves', 'stock'] as const, 'list'),
     },
   };
 }

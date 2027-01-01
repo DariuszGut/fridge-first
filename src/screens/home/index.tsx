@@ -6,6 +6,7 @@ import { ItemRow, Row, SectionTitle } from '@/components/rows';
 import { LargeTitle, Screen } from '@/components/screen';
 import type { Day } from '@/domain/dates';
 import { byUrgency, daysLeft, urgencyOf } from '@/domain/freshness';
+import { stockOf } from '@/domain/stock';
 import type { Item } from '@/domain/types';
 import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
@@ -14,6 +15,7 @@ import { finish, stillGood } from '@/state/actions';
 import { changeSettings, useItems, useSettings } from '@/state/store';
 import { useTheme } from '@/theme';
 import { EmptyFridge } from './empty';
+import { Stock } from './stock';
 import { byPlace, PickedCard, Shelves, useShelfPick } from './shelves';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -22,31 +24,37 @@ export function Home() {
   const t = useStrings();
   const today = useToday();
   const { view } = useSettings();
-  const items = useItems()
+  const language = useLanguage();
+  const all = useItems();
+  const items = all
     .filter((i) => i.place === 'fridge')
     .sort(byUrgency);
   const standing = byPlace(items);
   const pick = useShelfPick(standing, today);
-  if (!items.length) return <EmptyFridge />;
+  // The freezer alone is still worth checking in the shop.
+  if (!items.length && !(view === 'stock' && all.length)) return <EmptyFridge />;
 
+  const stock = view === 'stock' ? stockOf(all, (i) => nameOf(i, language), language) : null;
   const past = items.filter((i) => urgencyOf(i, today) === 'past').length;
   const now = items.filter((i) => urgencyOf(i, today) === 'today').length;
   return (
     <Screen
       tab
-      add="fridge"
+      // The round button would cover the amounts in the plain overview.
+      add={stock ? undefined : 'fridge'}
       card={view === 'shelves' ? pick.chosen ? <PickedCard item={pick.chosen} today={today} onStep={items.length > 1 ? pick.step : undefined} /> : null : undefined}
     >
-      <LargeTitle title={t.fridge} note={past ? t.headlinePast(past) : now ? t.headlineToday(now) : t.headlineCalm} />
+      <LargeTitle title={t.fridge} note={stock ? t.stockCount(stock.reduce((n, g) => n + g.lines.length, 0)) : past ? t.headlinePast(past) : now ? t.headlineToday(now) : t.headlineCalm} />
       <Segments
         value={view}
         onChange={(v) => changeSettings({ view: v })}
         options={[
           { value: 'list', label: t.listView },
           { value: 'shelves', label: t.shelfView },
+          { value: 'stock', label: t.stockView },
         ]}
       />
-      {view === 'shelves' ? <Shelves items={standing} today={today} pick={pick} /> : <List items={items} today={today} />}
+      {stock ? <Stock groups={stock} today={today} /> : view === 'shelves' ? <Shelves items={standing} today={today} pick={pick} /> : <List items={items} today={today} />}
     </Screen>
   );
 }
