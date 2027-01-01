@@ -24,6 +24,8 @@
         "monochromeImage": "./assets/icons/android-monochrome.png"
       }
     },
+    "runtimeVersion": { "policy": "sdkVersion" },
+    "updates": { "url": "https://u.expo.dev/b9cfd2d6-7cc0-4efc-822d-6ed16385cdaf" },
     "web": {
       "output": "single",
       "favicon": "./assets/icons/favicon.png"
@@ -46,6 +48,9 @@
         }
       ]
     ],
+    "extra": {
+      "eas": { "projectId": "b9cfd2d6-7cc0-4efc-822d-6ed16385cdaf" }
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
