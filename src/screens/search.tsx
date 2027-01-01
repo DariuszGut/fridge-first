@@ -37,7 +37,7 @@ export function Search() {
         <View key={g.title}>
           <SectionTitle title={g.title} />
           {g.items.map((i, n) => (
-            <ItemRow key={i.id} item={i} today={today} last={n === g.items.length - 1} onPress={() => open(i)} />
+            <ItemRow key={i.id} where item={i} today={today} last={n === g.items.length - 1} onPress={() => open(i)} />
           ))}
         </View>
       ))}

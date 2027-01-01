@@ -1,5 +1,5 @@
 import raw from '../../data/shelf_life.json';
-import type { DateType, Place } from '@/domain/types';
+import type { DateType, Place, Spot } from '@/domain/types';
 import type { PhotoKey } from './photos';
 
 export type Category = 'dairy' | 'meat' | 'fish' | 'vegetables' | 'fruit' | 'other' | 'leftovers' | 'frozen';
@@ -15,6 +15,8 @@ export type Product = {
   fridgeDays: number | null;
   /** Estimated days after opening; null when opening makes no difference. */
   openedDays: number | null;
+  /** Where it usually lies in the fridge. */
+  spot: Spot;
   photos: PhotoKey[];
   aliases: string[];
 };
@@ -26,6 +28,7 @@ type RawProduct = {
   packaged: boolean;
   fridge_days: number | null;
   opened_days: number | null;
+  spot?: string;
   photos: string[];
   aliases?: string[];
 };
@@ -38,6 +41,7 @@ export const PRODUCTS: Product[] = Object.entries(raw as Record<string, RawProdu
   packaged: p.packaged,
   fridgeDays: p.fridge_days,
   openedDays: p.opened_days,
+  spot: (p.spot ?? 'middle') as Spot,
   photos: p.photos as PhotoKey[],
   aliases: p.aliases ?? [],
 }));
@@ -46,6 +50,11 @@ const BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
 
 export function productById(id: string | null | undefined): Product | undefined {
   return id ? BY_ID.get(id) : undefined;
+}
+
+/** The place the person chose, or the usual one for this product. */
+export function spotOf(item: { productId: string | null; spot: Spot | null }): Spot {
+  return item.spot ?? productById(item.productId)?.spot ?? 'middle';
 }
 
 /** Meat and fish are sold by weight; products the person named themselves may be too. */

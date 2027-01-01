@@ -8,14 +8,16 @@ import { Photo } from '@/components/photo';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
 import { ProductHeader, Screen, useGoBack } from '@/components/screen';
+import { SpotSheet } from '@/components/spot-sheet';
 import { Text } from '@/components/text';
+import { spotOf } from '@/data/catalog';
 import { daysBetween, type Day } from '@/domain/dates';
 import { daysLeft, urgencyOf } from '@/domain/freshness';
 import type { Item, Outcome } from '@/domain/types';
 import { describe, frozenFor, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
-import { finish, freeze, open, openedDaysOf, stillGood } from '@/state/actions';
+import { finish, freeze, open, openedDaysOf, putIn, stillGood } from '@/state/actions';
 import { useItems } from '@/state/store';
 import { brand, tags, useTheme } from '@/theme';
 import { Missing } from './missing';
@@ -37,6 +39,7 @@ function Details({ item }: { item: Item }) {
   const router = useRouter();
   const goBack = useGoBack();
   const [picked, setPicked] = useState<number[]>([0]);
+  const [spotOpen, setSpotOpen] = useState(false);
   const count = item.quantity === 1 ? 1 : picked.length;
 
   const name = nameOf(item, language);
@@ -98,6 +101,11 @@ function Details({ item }: { item: Item }) {
               <Button compact kind="soft" title={past ? t.fix : t.change} onPress={edit} />
             </Line>
           ) : null}
+          {frozen ? null : (
+            <Line label={t.spotTitle} note={t.spots[spotOf(item)]}>
+              <Button compact kind="soft" title={t.change} label={t.changeSpot} onPress={() => setSpotOpen(true)} />
+            </Line>
+          )}
           {item.note ? <Line label={t.noteTitle} note={item.note} /> : null}
         </Group>
 
@@ -123,6 +131,16 @@ function Details({ item }: { item: Item }) {
           {frozen ? <ActionLine icon="calendar" title={t.change} onPress={edit} /> : null}
         </Group>
       </View>
+      {spotOpen ? (
+        <SpotSheet
+          item={item}
+          onClose={() => setSpotOpen(false)}
+          onPick={(spot) => {
+            setSpotOpen(false);
+            if (spot !== spotOf(item)) putIn(item, spot, t.msgSaved);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

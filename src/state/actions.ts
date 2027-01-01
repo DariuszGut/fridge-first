@@ -3,7 +3,7 @@ import { CUSTOM_DAYS, productById } from '@/data/catalog';
 import type { Day } from '@/domain/dates';
 import { defaultEatBy, RECHECK_DAYS } from '@/domain/freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, removePieces } from '@/domain/inventory';
-import type { Item, Outcome } from '@/domain/types';
+import type { Item, Outcome, Spot } from '@/domain/types';
 import type { Strings } from '@/i18n/strings';
 import { change, getData } from './store';
 
@@ -54,6 +54,7 @@ export function draft(productId: string | null, name: string | null, today: Day)
     name: product ? null : name,
     photo: { kind: 'set', key: product?.photos[0] ?? 'pojemnik' },
     place: freezerOnly ? 'freezer' : 'fridge',
+    spot: null,
     quantity: 1,
     grams: null,
     note: null,
@@ -75,6 +76,10 @@ export function addAll(added: Item[], text: string) {
     items = twin ? addPieces(items, twin.id, item.quantity) : [...items, item];
   }
   change({ items }, text);
+}
+
+export function putIn(item: Item, spot: Spot, text: string) {
+  change({ items: getData().items.map((i) => (i.id === item.id ? { ...i, spot } : i)) }, text);
 }
 
 export function replace(item: Item, t: Strings) {

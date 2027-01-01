@@ -14,7 +14,7 @@ import { finish, stillGood } from '@/state/actions';
 import { changeSettings, useItems, useSettings } from '@/state/store';
 import { useTheme } from '@/theme';
 import { EmptyFridge } from './empty';
-import { PickedCard, Shelves, useShelfPick } from './shelves';
+import { byPlace, PickedCard, Shelves, useShelfPick } from './shelves';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -25,7 +25,8 @@ export function Home() {
   const items = useItems()
     .filter((i) => i.place === 'fridge')
     .sort(byUrgency);
-  const pick = useShelfPick(items, today);
+  const standing = byPlace(items);
+  const pick = useShelfPick(standing, today);
   if (!items.length) return <EmptyFridge />;
 
   const past = items.filter((i) => urgencyOf(i, today) === 'past').length;
@@ -45,7 +46,7 @@ export function Home() {
           { value: 'shelves', label: t.shelfView },
         ]}
       />
-      {view === 'shelves' ? <Shelves items={items} today={today} pick={pick} /> : <List items={items} today={today} />}
+      {view === 'shelves' ? <Shelves items={standing} today={today} pick={pick} /> : <List items={items} today={today} />}
     </Screen>
   );
 }

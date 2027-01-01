@@ -8,6 +8,7 @@ const item = (id: string, eatBy: string | null, over: Partial<Item> = {}): Item 
   name: id,
   photo: { kind: 'set', key: 'pojemnik' },
   place: eatBy ? 'fridge' : 'freezer',
+  spot: null,
   quantity: 1,
   grams: null,
   note: null,

@@ -20,21 +20,26 @@ export function Photo({ photo, size, align = 'center' }: { photo: PhotoValue; si
   return <Image source={PHOTOS[photo.key].photo} style={{ width: size, height: size }} contentFit="contain" contentPosition={align} accessible={false} alt="" />;
 }
 
-/** A product standing on a shelf, with a coloured outline that shows how urgent it is. */
-export function ShelfPhoto({ photo, width, height, outline }: { photo: PhotoValue; width: number; height: number; outline: string }) {
+/** The outline picture is this much bigger than the product on every side, as a part of its longer side. */
+const EDGE = 0.04;
+
+/** A product standing in the fridge. Urgent ones get a coloured outline. */
+export function StandingPhoto({ photo, width, height, outline }: { photo: PhotoValue; width: number; height: number; outline: string | null }) {
   if (photo.kind === 'own') {
     return (
-      <View style={{ width, height, borderRadius: width * 0.18, borderWidth: 2.5, borderColor: outline, backgroundColor: '#FFFFFF', padding: 2 }}>
-        <Image source={{ uri: ownPhotoUri(photo.uri) }} style={{ flex: 1, borderRadius: width * 0.11 }} contentFit="cover" accessible={false} alt="" />
+      <View style={{ width, height, borderRadius: width * 0.18, borderWidth: 2, borderColor: outline ?? '#FFFFFF', backgroundColor: '#FFFFFF' }}>
+        <Image source={{ uri: ownPhotoUri(photo.uri) }} style={{ flex: 1, borderRadius: width * 0.13 }} contentFit="cover" accessible={false} alt="" />
       </View>
     );
   }
   const p = PHOTOS[photo.key];
-  const fill = { position: 'absolute', width, height } as const;
+  const edge = Math.max(width, height) * EDGE;
   return (
     <View style={{ width, height }}>
-      <Image source={p.outline} tintColor={outline} style={fill} contentFit="fill" accessible={false} alt="" />
-      <Image source={p.shelf} style={fill} contentFit="fill" accessible={false} alt="" />
+      {outline ? (
+        <Image source={p.outline} tintColor={outline} style={{ position: 'absolute', left: -edge, top: -edge, width: width + 2 * edge, height: height + 2 * edge }} contentFit="fill" accessible={false} alt="" />
+      ) : null}
+      <Image source={p.photo} style={{ width, height }} contentFit="fill" accessible={false} alt="" />
     </View>
   );
 }

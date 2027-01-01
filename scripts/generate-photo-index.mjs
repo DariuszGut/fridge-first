@@ -1,8 +1,8 @@
 // Writes src/data/photos.ts from the files in assets/products.
-// For every photo there are three files:
-//   name.webp          the product, used in lists and on cards
-//   name.shelf.webp    the product with a thin white edge, used on the shelves
-//   name.outline.webp  the same shape in plain white, tinted with the urgency colour
+// For every photo there are two files:
+//   name.webp          the product, cropped to its edges
+//   name.outline.webp  the same shape in plain white and 4% of the longer side wider all around,
+//                      drawn behind urgent products in the fridge and tinted with the urgency colour
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const dir = new URL('../assets/products/', import.meta.url);
@@ -25,9 +25,9 @@ const names = readdirSync(dir)
   .sort();
 
 const rows = names.map((name) => {
-  const [width, height] = webpSize(`${name}.shelf.webp`);
+  const [width, height] = webpSize(`${name}.webp`);
   const file = (suffix) => `require('@/assets/products/${name}${suffix}.webp')`;
-  return `  ${name}: { photo: ${file('')}, shelf: ${file('.shelf')}, outline: ${file('.outline')}, width: ${width}, height: ${height} },`;
+  return `  ${name}: { photo: ${file('')}, outline: ${file('.outline')}, width: ${width}, height: ${height} },`;
 });
 
 writeFileSync(

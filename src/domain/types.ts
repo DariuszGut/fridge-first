@@ -4,6 +4,9 @@ import type { Day } from './dates';
 /** `useBy` is about safety, `bestBefore` is about quality. */
 export type DateType = 'useBy' | 'bestBefore';
 export type Place = 'fridge' | 'freezer';
+/** Parts of the fridge, from the top shelf down to the drawers, then the door. */
+export const SPOTS = ['top', 'middle', 'bottom', 'vegetables', 'fruit', 'door'] as const;
+export type Spot = (typeof SPOTS)[number];
 /** Where the eat-by date came from. `limit`: no printed date, the person set how long it may stay. */
 export type DateBasis = 'package' | 'opened' | 'estimate' | 'manual' | 'limit';
 
@@ -17,6 +20,8 @@ export type Item = {
   name: string | null;
   photo: Photo;
   place: Place;
+  /** Where in the fridge it lies; null means the usual place for this product. */
+  spot: Spot | null;
   quantity: number;
   /** Weight of one piece; null when nobody entered it. */
   grams: number | null;

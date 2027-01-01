@@ -8,7 +8,7 @@ Built to solve a simple, everyday problem: finding expired food (like forgotten 
 
 Most pantry and expiry-tracking apps are either locked behind subscriptions, cluttered with ads, or require too much manual typing to stick with long term. **FridgeFirst** aims to be a lightweight, free, and privacy-friendly alternative built around a simple loop: **scan once, eat in time, waste less.**
 
-![Four screens of the app: the eat-first list, the full fridge with outlined products, the details of an opened mozzarella, and the freezer](docs/images/app.png)
+![Four screens of the app: the eat-first list, the open fridge with a product on every shelf, the details of an opened mozzarella, and the freezer](docs/images/app.png)
 
 *Screens of the first version, taken from its browser preview.*
 
@@ -19,7 +19,7 @@ Most pantry and expiry-tracking apps are either locked behind subscriptions, clu
 What it does:
 
 - **Eat first:** the most urgent food is always on top, with clear tags for today, the next 3 days and later.
-- **Full fridge view:** every product stands on a shelf, with an outline that shows how urgent it is.
+- **Full fridge view:** an open fridge where every product stands in its own place: a shelf, a drawer or the door. The app suggests the place and you can change it. Urgent products are outlined.
 - **Suggested dates:** the app suggests an "eat by" date, shortens it when a package is opened, and lets you type in the printed date.
 - **"Use by" is not "best before":** after a "use by" date the app says not to eat it. After "best before" it says to check it first.
 - **Quick adding:** recently added products in one tap, several at once, another package with a different date, and a warning before you add the same thing twice.
@@ -74,6 +74,7 @@ npm run lint
 
 | Field | Meaning |
 | --- | --- |
+| `spot` | where it usually lies in the fridge: `top`, `middle` or `bottom` shelf, `vegetables` or `fruit` drawer, `door` |
 | `fridge_days` | days in the fridge, or `null` for freezer-only products |
 | `opened_days` | days after opening, or `null` when opening makes no difference |
 | `date_type` | the wording usually printed on it: `use_by` or `best_before` |

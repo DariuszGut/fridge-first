@@ -1,6 +1,6 @@
 import { addDays, daysBetween, type Day } from './dates';
 import { defaultEatBy } from './freshness';
-import type { DateType, Item, Place } from './types';
+import type { DateType, Item, Place, Spot } from './types';
 
 /** What the form needs to know about a product to suggest dates. */
 export type Suggestion = { fridgeDays: number; openedDays: number | null; packaged: boolean; dateType: DateType };
@@ -66,6 +66,8 @@ export function setLimit(f: FormState, days: number): FormState {
 export const setGrams = (f: FormState, grams: number | null): FormState => ({ ...f, item: { ...f.item, grams } });
 
 export const setNote = (f: FormState, note: string): FormState => ({ ...f, item: { ...f.item, note: note || null } });
+
+export const setSpot = (f: FormState, spot: Spot): FormState => ({ ...f, item: { ...f.item, spot } });
 
 export const setFrozenOn = (f: FormState, frozenOn: Day): FormState => ({ ...f, item: { ...f.item, frozenOn } });
 

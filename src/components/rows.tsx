@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { spotOf } from '@/data/catalog';
 import type { Day } from '@/domain/dates';
 import type { Item, Photo as PhotoValue } from '@/domain/types';
 import { describe, withAmount } from '@/hooks/describe';
@@ -80,21 +81,23 @@ export function Row(props: {
   );
 }
 
-export function ItemRow({ item, today, last, onPress }: { item: Item; today: Day; last?: boolean; onPress: () => void }) {
+/** `where` adds the place in the fridge, for finding a product. */
+export function ItemRow({ item, today, last, where, onPress }: { item: Item; today: Day; last?: boolean; where?: boolean; onPress: () => void }) {
   const t = useStrings();
   const language = useLanguage();
   const { note, tag, colors } = describe(item, today, t);
   const name = nameOf(item, language);
   const fullNote = withAmount(item, note, t);
+  const extra = [where && item.place === 'fridge' ? t.spots[spotOf(item)] : null, item.note].filter(Boolean).join(', ') || null;
   return (
     <Row
       photo={item.photo}
       cold={item.place === 'freezer'}
       name={name}
       note={fullNote}
-      extra={item.note}
+      extra={extra}
       last={last}
-      label={[name, tag, fullNote, item.note].filter(Boolean).join(', ')}
+      label={[name, tag, fullNote, extra].filter(Boolean).join(', ')}
       onPress={onPress}
       right={<Tag text={tag} colors={colors} />}
     />

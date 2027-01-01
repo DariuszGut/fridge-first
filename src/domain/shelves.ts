@@ -1,71 +1,94 @@
-export type ShelfBox<T> = { value: T; x: number; width: number; height: number };
-export type Fridge<T> = {
-  /** Every row is one shelf, top to bottom; empty rows are empty shelves. */
-  shelves: ShelfBox<T>[][];
-  shelfHeight: number;
-  /** Pictures cover a part of the one behind them. */
+import { SPOTS, type Spot } from './types';
+
+/** The drawn fridge has a fixed size; the screen scales it to its own width. */
+export const FRIDGE = { width: 350, height: 480 };
+
+type Zone = {
+  x: number;
+  width: number;
+  /** Where products stand, one line for every shelf, drawer or door rack. */
+  lines: number[];
+  /** The tallest product that fits. */
+  room: number;
+  /** The part of the picture to tap when choosing a place. */
+  area: { x: number; y: number; width: number; height: number };
+};
+
+export const ZONES: Record<Spot, Zone> = {
+  top: { x: 17, width: 201, lines: [106], room: 62, area: { x: 12, y: 18, width: 212, height: 90 } },
+  middle: { x: 17, width: 201, lines: [193.5], room: 62, area: { x: 12, y: 112, width: 212, height: 83 } },
+  bottom: { x: 17, width: 201, lines: [280.5], room: 62, area: { x: 12, y: 199, width: 212, height: 83 } },
+  vegetables: { x: 21, width: 194, lines: [374], room: 62, area: { x: 12, y: 290, width: 212, height: 88 } },
+  fruit: { x: 21, width: 194, lines: [461], room: 62, area: { x: 12, y: 382, width: 212, height: 84 } },
+  door: { x: 253, width: 84, lines: [112.5, 230, 348, 465], room: 72, area: { x: 245, y: 8, width: 98, height: 462 } },
+};
+
+export type Standing<T> = {
+  value: T;
+  x: number;
+  /** The line it stands on, from the top of the fridge. */
+  bottom: number;
+  width: number;
+  height: number;
+  /** Stands behind another row. */
+  behind: boolean;
+  /** One of many here: only the most important marks fit. */
   crowded: boolean;
 };
 
-/** Up to this many products stand side by side; more of them squeeze in between the others. */
+const GAP = 2;
+/** Products may shrink this much to stay in one row; with less room they stand in two. */
+const SMALLEST = 0.78;
+const TWO_ROWS = 0.84;
+const RAISED = 17;
+/** The back row starts this much further, so it shows between the products in front. */
+const SHIFTED = 20;
+/** With more products than this, the whole fridge shows only the most important marks. */
 export const ROOMY = 30;
-/** Up to this many products fit without making the fridge any taller. */
-export const PACKED = 100;
-
-const MIN_SHELVES = 5;
-const MAX_SHELVES = 8;
-const MIN_PER_SHELF = 4;
-const MAX_WIDTH = 62;
-const CROWDED_WIDTH = 46;
-const MIN_SHELF_HEIGHT = 56;
-const GAP = 4;
-/** Room above the pictures for the number of days. */
-const HEADROOM = 8;
 
 /**
- * Puts products on shelves in the given order and picks their size, so that the fridge keeps its height up to
- * `PACKED` products. On a crowded shelf the earlier product stands in front, and the same strip of each one
- * behind it stays visible on its right side.
+ * Puts every product in its part of the fridge, in the given order. Nothing is ever left out: a full place gets
+ * a second row behind the first, and then products cover a part of their neighbours.
+ * The result starts with the products at the back, so drawing it in order is enough.
  */
-export function packFridge<T>(entries: { value: T; width: number; height: number }[], space: { width: number; height: number; board: number }): Fridge<T> {
-  const count = entries.length;
-  const crowded = count > ROOMY;
-  const fitting = Math.ceil(PACKED / MAX_SHELVES);
-  const total = crowded ? Math.max(Math.min(MAX_SHELVES, Math.ceil(count / 9) + 1), Math.ceil(count / fitting), MIN_SHELVES) : MIN_SHELVES;
-  const perShelf = crowded ? Math.ceil(count / total) : Math.max(MIN_PER_SHELF, Math.ceil(count / total));
-  const used = Math.ceil(count / perShelf);
-  const shelfHeight = Math.max(MIN_SHELF_HEIGHT, Math.floor(space.height / Math.min(total, MAX_SHELVES))) - space.board;
-  const maxWidth = crowded ? CROWDED_WIDTH : Math.min(MAX_WIDTH, Math.floor(space.width / perShelf) - GAP);
-  const maxHeight = shelfHeight - HEADROOM;
-
-  const shelves: ShelfBox<T>[][] = [];
-  let from = 0;
-  for (let n = 0; n < used; n++) {
-    const size = Math.ceil((count - from) / (used - n));
-    const row = entries.slice(from, from + size).map((e) => {
-      const scale = Math.min(maxWidth / e.width, maxHeight / e.height);
-      return { value: e.value, width: Math.round(e.width * scale), height: Math.round(e.height * scale) };
+export function arrange<T>(entries: { value: T; spot: Spot; width: number; height: number }[]): Standing<T>[] {
+  const all = SPOTS.flatMap((spot) => {
+    const zone = ZONES[spot];
+    const here = entries.filter((e) => e.spot === spot);
+    return zone.lines.flatMap((line, n) => {
+      const on = here.filter((_, i) => i % zone.lines.length === n);
+      const size = (e: (typeof on)[number], by: number) => {
+        const scale = Math.min(1, (zone.room * (by < 1 ? 0.9 : 1)) / e.height) * by;
+        return { value: e.value, width: e.width * scale, height: e.height * scale };
+      };
+      const free = zone.width - GAP * (on.length - 1);
+      const total = on.reduce((sum, e) => sum + size(e, 1).width, 0);
+      const by = Math.min(1, free / total);
+      if (by >= SMALLEST) return stand(on.map((e) => size(e, by)), zone.x, zone.width, line, false, entries.length > ROOMY);
+      const back = on.filter((_, i) => i % 2 === 1);
+      const front = on.filter((_, i) => i % 2 === 0);
+      return [
+        ...stand(back.map((e) => size(e, TWO_ROWS)), zone.x + SHIFTED, zone.width - SHIFTED, line - RAISED, true, true),
+        ...stand(front.map((e) => size(e, TWO_ROWS)), zone.x, zone.width, line, false, true),
+      ];
     });
-    shelves.push(place(row, space.width));
-    from += size;
-  }
-  while (shelves.length < total) shelves.push([]);
-  return { shelves, shelfHeight, crowded };
+  });
+  return [...all.filter((b) => b.behind), ...all.filter((b) => !b.behind)];
 }
 
-function place<T>(row: Omit<ShelfBox<T>, 'x'>[], width: number): ShelfBox<T>[] {
+function stand<T>(row: { value: T; width: number; height: number }[], x: number, width: number, bottom: number, behind: boolean, crowded: boolean): Standing<T>[] {
   const free = width - row.reduce((sum, b) => sum + b.width, 0);
-  if (free >= 0) {
-    const space = free / (row.length + 1);
-    let x = 0;
+  const marks = { bottom, behind, crowded };
+  if (free >= 0 || row.length < 2) {
+    const space = Math.max(0, free) / (row.length + 1);
+    let at = x;
     return row.map((b) => {
-      x += space;
-      const placed = { ...b, x: Math.round(x) };
-      x += b.width;
+      const placed = { ...b, ...marks, x: at + space };
+      at = placed.x + b.width;
       return placed;
     });
   }
-  const first = row[0].width;
-  const step = (width - first) / (row.length - 1);
-  return row.map((b, n) => ({ ...b, x: Math.max(0, Math.round(first + n * step) - b.width) }));
+  // Too many to stand apart: the same strip of each one stays visible.
+  const last = row[row.length - 1].width;
+  return row.map((b, n) => ({ ...b, ...marks, x: Math.min(x + (n * (width - last)) / (row.length - 1), x + width - b.width) }));
 }

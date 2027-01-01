@@ -9,12 +9,13 @@ import { NoteField } from '@/components/note-field';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
+import { SpotSheet } from '@/components/spot-sheet';
 import { ProductHeader, Screen } from '@/components/screen';
 import { WeightField } from '@/components/weight-field';
-import { CUSTOM_DAYS, productById, soldByWeight } from '@/data/catalog';
+import { CUSTOM_DAYS, productById, soldByWeight, spotOf } from '@/data/catalog';
 import { addDays, daysBetween, type Day } from '@/domain/dates';
 import { urgencyOf } from '@/domain/freshness';
-import { dateKindOf, limitOf, MAX_LIMIT, setDate, setDateKind, setFrozenOn, setGrams, setLimit, setNote, setOpened, setPlace, setQuantity, type DateKind, type FormState } from '@/domain/form';
+import { dateKindOf, limitOf, MAX_LIMIT, setDate, setDateKind, setFrozenOn, setGrams, setLimit, setNote, setOpened, setPlace, setQuantity, setSpot, type DateKind, type FormState } from '@/domain/form';
 import { findDuplicate } from '@/domain/inventory';
 import type { Item } from '@/domain/types';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
@@ -32,11 +33,13 @@ type Props = {
 
 /** Adding a product and correcting one use the same form. */
 export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCancel }: Props) {
+  const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
   const items = useItems();
   const [form, setForm] = useState<FormState>({ item: start, dateSet: !!editing });
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [spotOpen, setSpotOpen] = useState(false);
   const [duplicate, setDuplicate] = useState<{ twin: Item; then: (item: Item) => void } | null>(null);
   const { item } = form;
 
@@ -183,6 +186,13 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
             {item.grams || soldByWeight(item.productId) ? (
               <WeightField value={item.grams} each={item.quantity > 1} onChange={(grams) => setForm((f) => setGrams(f, grams))} />
             ) : null}
+            {frozen ? null : (
+              <Press label={`${t.spotTitle}: ${t.spots[spotOf(item)]}`} onPress={() => setSpotOpen(true)}>
+                <Line label={t.spotTitle} note={t.spots[spotOf(item)]}>
+                  <Icon name="chevron" color={theme.muted} size={14} stroke={2.4} />
+                </Line>
+              </Press>
+            )}
             <NoteField value={item.note} onChange={(note) => setForm((f) => setNote(f, note))} />
           </Group>
         </View>
@@ -195,6 +205,16 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
           onPick={(photo) => {
             setForm((f) => ({ ...f, item: { ...f.item, photo } }));
             setPhotoOpen(false);
+          }}
+        />
+      ) : null}
+      {spotOpen ? (
+        <SpotSheet
+          item={item}
+          onClose={() => setSpotOpen(false)}
+          onPick={(spot) => {
+            setForm((f) => setSpot(f, spot));
+            setSpotOpen(false);
           }}
         />
       ) : null}

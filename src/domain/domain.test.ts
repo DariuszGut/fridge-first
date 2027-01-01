@@ -1,13 +1,14 @@
-import { CUSTOM_DAYS, productGroups, PRODUCTS } from '@/data/catalog';
+import { CUSTOM_DAYS, productGroups, PRODUCTS, spotOf } from '@/data/catalog';
+import { sizeInFridge } from '@/data/photo-sizes';
 import { PHOTOS } from '@/data/photos';
 import { addDays, dayOf, daysBetween, isDay, monthGrid, spanOf } from './dates';
-import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, setOpened, setPlace, type FormState } from './form';
+import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, setOpened, setPlace, setSpot, type FormState } from './form';
 import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
 import { matchRank } from './search';
-import { packFridge } from './shelves';
+import { arrange } from './shelves';
 import { EMPTY_DATA, parseData } from './storage-format';
-import type { Item } from './types';
+import type { Item, Spot } from './types';
 
 const TODAY = '2026-12-31';
 const item = (over: Partial<Item> = {}): Item => ({
@@ -16,6 +17,7 @@ const item = (over: Partial<Item> = {}): Item => ({
   name: null,
   photo: { kind: 'set', key: 'mleko_karton' },
   place: 'fridge',
+  spot: null,
   quantity: 1,
   grams: null,
   note: null,
@@ -165,40 +167,52 @@ describe('search', () => {
   });
 });
 
-describe('shelves', () => {
-  const sizes = Object.values(PHOTOS);
-  const space = { width: 314, height: 430, board: 10 };
-  const fill = (count: number) => packFridge(Array.from({ length: count }, (_, n) => ({ value: n, width: sizes[n % sizes.length].width, height: sizes[n % sizes.length].height })), space);
+describe('fridge', () => {
+  const products = PRODUCTS.filter((p) => p.fridgeDays !== null);
+  const fill = (count: number, spot?: Spot) =>
+    arrange(
+      Array.from({ length: count }, (_, n) => {
+        const p = products[(n * 7) % products.length];
+        return { value: n, spot: spot ?? p.spot, ...sizeInFridge(p.photos[0]) };
+      }),
+    );
 
-  it.each([1, 7, 20, 29, 30])('shows %i products side by side', (count) => {
-    const { shelves, crowded } = fill(count);
-    expect(crowded).toBe(false);
-    expect(shelves).toHaveLength(5);
-    expect(shelves.flat().map((b) => b.value)).toEqual(Array.from({ length: count }, (_, n) => n));
-    for (const row of shelves) {
-      let end = 0;
-      for (const box of row) {
-        expect(box.x).toBeGreaterThanOrEqual(end);
-        end = box.x + box.width;
-      }
-      expect(end).toBeLessThanOrEqual(space.width);
+  it.each([1, 10, 30, 60, 100, 140])('shows all of %i products inside the fridge, no two in the same spot', (count) => {
+    const boxes = fill(count);
+    expect(boxes.map((b) => b.value).sort((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, n) => n));
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(15);
+      expect(b.x + b.width).toBeLessThanOrEqual(338);
+      expect(b.bottom - b.height).toBeGreaterThan(10);
+    }
+    expect(new Set(boxes.map((b) => `${b.bottom}/${b.x}`)).size).toBe(count);
+  });
+
+  it('keeps about 30 ordinary products side by side', () => {
+    const boxes = fill(30);
+    const rows = new Map<string, typeof boxes>();
+    for (const b of boxes) rows.set(`${b.bottom}/${b.x > 240}`, [...(rows.get(`${b.bottom}/${b.x > 240}`) ?? []), b]);
+    for (const row of rows.values()) {
+      row.sort((a, b) => a.x - b.x);
+      row.slice(1).forEach((b, n) => expect(b.x).toBeGreaterThanOrEqual(row[n].x + row[n].width - 0.01));
     }
   });
 
-  it.each([31, 45, 60, 80, 100, 140])('keeps a part of each of %i products visible', (count) => {
-    const { shelves, shelfHeight } = fill(count);
-    expect(shelves.flat()).toHaveLength(count);
-    if (count <= 100) expect(shelves.length * (shelfHeight + space.board)).toBeLessThanOrEqual(450);
-    for (const row of shelves) {
-      let end = 0;
-      for (const box of row) {
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.height).toBeLessThan(shelfHeight);
-        expect(box.x + box.width - end).toBeGreaterThanOrEqual(16);
-        end = box.x + box.width;
-      }
-      expect(end).toBeLessThanOrEqual(space.width);
-    }
+  it('draws the back row first and survives everything in one place', () => {
+    const boxes = fill(40, 'top');
+    expect(boxes).toHaveLength(40);
+    expect(boxes.findLastIndex((b) => b.behind)).toBeLessThan(boxes.findIndex((b) => !b.behind));
+  });
+
+  it('suggests a place for every product and remembers the chosen one', () => {
+    expect(spotOf(item())).toBe('door');
+    expect(spotOf(item({ productId: 'minced_meat' }))).toBe('bottom');
+    expect(spotOf(item({ productId: null, name: 'Pesto' }))).toBe('middle');
+    expect(spotOf(setSpot({ item: item(), dateSet: false }, 'top').item)).toBe('top');
+    const old = { ...item() } as Partial<Item>;
+    delete old.spot;
+    const read = parseData(JSON.stringify({ items: [old, { ...item({ id: 'b' }), spot: 'fruit' }, { ...item({ id: 'c' }), spot: 'attic' }] })).items;
+    expect(read.map((i) => i.spot)).toEqual([null, 'fruit', null]);
   });
 });
 
