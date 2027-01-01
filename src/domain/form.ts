@@ -6,6 +6,7 @@ import type { DateType, Item, Place } from './types';
 export type Suggestion = { fridgeDays: number; openedDays: number | null; packaged: boolean; dateType: DateType };
 
 export const MAX_GRAMS = 99999;
+export const MAX_NOTE = 200;
 export const MAX_LIMIT = 365;
 
 /**
@@ -63,6 +64,8 @@ export function setLimit(f: FormState, days: number): FormState {
 }
 
 export const setGrams = (f: FormState, grams: number | null): FormState => ({ ...f, item: { ...f.item, grams } });
+
+export const setNote = (f: FormState, note: string): FormState => ({ ...f, item: { ...f.item, note: note || null } });
 
 export const setFrozenOn = (f: FormState, frozenOn: Day): FormState => ({ ...f, item: { ...f.item, frozenOn } });
 

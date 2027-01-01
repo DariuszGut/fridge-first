@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, FieldTitle, Segments, Stepper } from '@/components/buttons';
 import { DateField } from '@/components/date-field';
 import { DuplicateSheet } from '@/components/duplicate-sheet';
+import { NoteField } from '@/components/note-field';
 import { PhotoSheet } from '@/components/photo-sheet';
 import { Press } from '@/components/press';
 import { Tag } from '@/components/rows';
@@ -12,7 +13,7 @@ import { WeightField } from '@/components/weight-field';
 import { CUSTOM_DAYS, productById, soldByWeight } from '@/data/catalog';
 import { addDays, daysBetween, type Day } from '@/domain/dates';
 import { urgencyOf } from '@/domain/freshness';
-import { dateKindOf, limitOf, MAX_LIMIT, setDate, setDateKind, setFrozenOn, setGrams, setLimit, setOpened, setPlace, setQuantity, type DateKind, type FormState } from '@/domain/form';
+import { dateKindOf, limitOf, MAX_LIMIT, setDate, setDateKind, setFrozenOn, setGrams, setLimit, setNote, setOpened, setPlace, setQuantity, type DateKind, type FormState } from '@/domain/form';
 import { findDuplicate } from '@/domain/inventory';
 import type { Item } from '@/domain/types';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
@@ -56,10 +57,11 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
   const left = item.eatBy ? daysBetween(today, item.eatBy) : 0;
   const urgency = urgencyOf(item, today);
 
+  const ready = { ...item, note: item.note?.trim() || null };
   const save = (then: (item: Item) => void) => {
-    const twin = editing ? undefined : findDuplicate(items, item);
+    const twin = editing ? undefined : findDuplicate(items, ready);
     if (twin) setDuplicate({ twin, then });
-    else then(item);
+    else then(ready);
   };
 
   const hint = frozen
@@ -191,6 +193,7 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
           {item.grams || soldByWeight(item.productId) ? (
             <WeightField value={item.grams} each={item.quantity > 1} onChange={(grams) => setForm((f) => setGrams(f, grams))} />
           ) : null}
+          <NoteField value={item.note} onChange={(note) => setForm((f) => setNote(f, note))} />
         </View>
       </Screen>
       {photoOpen ? (
@@ -205,7 +208,7 @@ export function ProductForm({ start, today, editing, onSave, onSaveAndNext, onCa
         />
       ) : null}
       {duplicate ? (
-        <DuplicateSheet twin={duplicate.twin} today={today} onMore={() => duplicate.then(item)} onChange={() => setDuplicate(null)} onCancel={onCancel} />
+        <DuplicateSheet twin={duplicate.twin} today={today} onMore={() => duplicate.then(ready)} onChange={() => setDuplicate(null)} onCancel={onCancel} />
       ) : null}
     </>
   );

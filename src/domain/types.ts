@@ -20,6 +20,8 @@ export type Item = {
   quantity: number;
   /** Weight of one piece; null when nobody entered it. */
   grams: number | null;
+  /** Anything the person wants to remember, such as the brand. */
+  note: string | null;
   addedOn: Day;
   openedOn: Day | null;
   /** Null in the freezer, where nothing has a due date. */

@@ -18,6 +18,7 @@ const item = (over: Partial<Item> = {}): Item => ({
   place: 'fridge',
   quantity: 1,
   grams: null,
+  note: null,
   addedOn: '2026-12-28',
   openedOn: null,
   eatBy: '2027-01-05',
@@ -109,6 +110,7 @@ describe('inventory', () => {
     expect(findDuplicate(have, item({ id: 'b', openedOn: TODAY }))).toBeUndefined();
     expect(findDuplicate([item({ productId: null, name: 'Pesto' })], item({ id: 'b', productId: null, name: ' pesto ' }))?.id).toBe('a');
     expect(findDuplicate(have, item({ id: 'b', grams: 500 }))).toBeUndefined();
+    expect(findDuplicate(have, item({ id: 'b', note: 'Firma A' }))).toBeUndefined();
     expect(addPieces(have, 'a', 2)[0].quantity).toBe(3);
   });
   it('lists every recent product once, newest first', () => {
@@ -182,13 +184,13 @@ describe('shelves', () => {
 
 describe('saved data', () => {
   it('survives a round trip', () => {
-    const data = { ...EMPTY_DATA, items: [item({ grams: 500, basis: 'limit' }), item({ id: 'f', place: 'freezer', eatBy: null, basis: 'manual', frozenOn: TODAY })] };
+    const data = { ...EMPTY_DATA, items: [item({ grams: 500, note: 'z targu', basis: 'limit' }), item({ id: 'f', place: 'freezer', eatBy: null, basis: 'manual', frozenOn: TODAY })] };
     expect(parseData(JSON.stringify(data))).toEqual(data);
   });
   it('skips damaged entries and keeps the rest', () => {
-    const data = parseData(JSON.stringify({ items: [null, 5, { id: 'x' }, { ...item(), quantity: -3, grams: 'x', photo: { kind: 'set', key: 'gone' } }], settings: { reminderAt: 9999 } }));
+    const data = parseData(JSON.stringify({ items: [null, 5, { id: 'x' }, { ...item(), quantity: -3, grams: 'x', note: 7, photo: { kind: 'set', key: 'gone' } }], settings: { reminderAt: 9999 } }));
     expect(data.items).toHaveLength(1);
-    expect(data.items[0]).toMatchObject({ quantity: 1, grams: null, photo: { kind: 'set', key: 'pojemnik' } });
+    expect(data.items[0]).toMatchObject({ quantity: 1, grams: null, note: null, photo: { kind: 'set', key: 'pojemnik' } });
     expect(data.settings.reminderAt).toBe(480);
     expect(() => parseData('{broken')).toThrow();
   });

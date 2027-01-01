@@ -84,6 +84,7 @@ export function Settings() {
         </View>
         <View style={card}>
           <Segments
+            onCard
             title={t.language}
             value={language ?? 'phone'}
             onChange={(v) => changeSettings({ language: v === 'phone' ? null : v })}

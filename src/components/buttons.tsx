@@ -73,12 +73,12 @@ export function RoundButton(props: {
 }
 
 /** One choice out of two or three, always visible. */
-export function Segments<T extends string>(props: { title?: string; options: { value: T; label: string }[]; value: T | null; onChange: (value: T) => void }) {
+export function Segments<T extends string>(props: { title?: string; options: { value: T; label: string }[]; value: T | null; onChange: (value: T) => void; onCard?: boolean }) {
   const theme = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={props.title}>
       {props.title ? <FieldTitle>{props.title}</FieldTitle> : null}
-      <View style={[styles.segments, { backgroundColor: theme.card }]}>
+      <View style={[styles.segments, { backgroundColor: props.onCard ? theme.soft : theme.card }]}>
         {props.options.map((o) => {
           const on = o.value === props.value;
           return (

@@ -10,6 +10,7 @@ const item = (id: string, eatBy: string | null, over: Partial<Item> = {}): Item 
   place: eatBy ? 'fridge' : 'freezer',
   quantity: 1,
   grams: null,
+  note: null,
   addedOn: '2026-12-30',
   openedOn: null,
   eatBy,

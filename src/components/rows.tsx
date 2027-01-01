@@ -65,11 +65,16 @@ export function ItemRow({ item, today, onPress }: { item: Item; today: Day; onPr
   const name = nameOf(item, language);
   const fullNote = withAmount(item, note, t);
   return (
-    <Press label={`${name}, ${tag}, ${fullNote}`} onPress={onPress} style={[styles.row, { backgroundColor: theme.card }]}>
+    <Press label={[name, tag, fullNote, item.note].filter(Boolean).join(', ')} onPress={onPress} style={[styles.row, { backgroundColor: theme.card }]}>
       <PhotoTile photo={item.photo} cold={item.place === 'freezer'} />
       <View style={styles.words}>
         <Text variant="name">{name}</Text>
         <Text variant="note">{fullNote}</Text>
+        {item.note ? (
+          <Text variant="note" numberOfLines={1} color={theme.ink}>
+            {item.note}
+          </Text>
+        ) : null}
       </View>
       <Tag text={tag} colors={colors} />
     </Press>

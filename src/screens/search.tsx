@@ -24,7 +24,7 @@ export function Search() {
   const items = useItems();
   const [query, setQuery] = useState('');
   const text = query.trim();
-  const hits = items.filter((i) => matchRank(text, nameOf(i, language), productById(i.productId)?.aliases) !== null);
+  const hits = items.filter((i) => matchRank(text, nameOf(i, language), [...(productById(i.productId)?.aliases ?? []), ...(i.note ? [i.note] : [])]) !== null);
   const groups = [
     { title: t.inFridge, items: hits.filter((i) => i.place === 'fridge').sort(byUrgency) },
     { title: t.inFreezer, items: hits.filter((i) => i.place === 'freezer').sort(byFrozenOn) },

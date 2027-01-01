@@ -25,6 +25,7 @@ What it does:
 - **Quick adding:** recently added products in one tap, several at once, another package with a different date, and a warning before you add the same thing twice.
 - **Pieces:** eat, open or freeze one yogurt out of four.
 - **Weight:** note the grams for meat and fish, in the fridge and the freezer.
+- **Notes:** add the brand, the shop or anything else, and find the product by it.
 - **No printed date:** for loose vegetables, fruit or meat from the counter you set how many days it may stay in the fridge.
 - **Freezer:** when something went in and how long it has been there, without a due date.
 - **Morning reminder:** what to eat within 3 days, planned on the phone itself. You turn it on in the settings.

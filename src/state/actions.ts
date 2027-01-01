@@ -56,6 +56,7 @@ export function draft(productId: string | null, name: string | null, today: Day)
     place: freezerOnly ? 'freezer' : 'fridge',
     quantity: 1,
     grams: null,
+    note: null,
     addedOn: today,
     openedOn: null,
     eatBy: due?.eatBy ?? null,

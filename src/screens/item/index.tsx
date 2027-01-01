@@ -109,6 +109,13 @@ function Details({ item }: { item: Item }) {
           </Text>
         ) : null}
 
+        {item.note ? (
+          <View style={[styles.note, { backgroundColor: theme.card }]}>
+            <Text variant="note">{t.noteTitle}</Text>
+            <Text>{item.note}</Text>
+          </View>
+        ) : null}
+
         {canOpen ? (
           <Action icon="open" color={brand.lime} ink={brand.ink} title={withCount(t.openToday)} note={t.openTodayHint(openedDays)} disabled={!count} onPress={() => open(item, count, today, t)} />
         ) : null}
@@ -253,6 +260,7 @@ const styles = StyleSheet.create({
   body: { marginTop: 14, gap: 8 },
   panel: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
   date: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 32, padding: 9, paddingLeft: 18 },
+  note: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14, gap: 2 },
   hint: { marginHorizontal: 4, marginBottom: 4 },
   pieces: { borderRadius: 28, padding: 14, gap: 12 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
