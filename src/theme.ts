@@ -86,7 +86,18 @@ export const ADD_SIZE = 54;
 export function tabBarSpace(insetBottom: number) {
   // Android already ends the screen above its bar; on the iPhone the glass bar floats over the content.
   if (Platform.OS === 'android') return 0;
-  return Platform.OS === 'web' ? Math.max(insetBottom, 16) + WEB_BAR_HEIGHT : insetBottom + 50;
+  if (Platform.OS === 'web') return Math.max(insetBottom, 16) + WEB_BAR_HEIGHT;
+  // Inside a tab the iPhone already counts its bar into the safe area (49 or more); outside it reports the home bar only (34 at most).
+  return insetBottom > 40 ? insetBottom : insetBottom + 50;
+}
+
+/** Distance of the round add button from the bottom edge of a main screen. */
+export const addButtonBottom = (insetBottom: number) => tabBarSpace(insetBottom) + 16;
+
+/** Distance of messages from the bottom edge of the whole app, so that they end just above the add button. */
+export function messageBottom(insetBottom: number) {
+  const androidBar = Platform.OS === 'android' ? insetBottom + 80 : 0;
+  return androidBar + addButtonBottom(insetBottom) + ADD_SIZE + 12;
 }
 export const WEB_BAR_HEIGHT = 60;
 

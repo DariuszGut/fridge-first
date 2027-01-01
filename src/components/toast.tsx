@@ -5,11 +5,11 @@ import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStrings } from '@/hooks/use-strings';
 import { hideProblem, hideToast, undo, useStore } from '@/state/store';
-import { ADD_SIZE, brand, GUTTER, MAX_WIDTH, tabBarSpace } from '@/theme';
+import { brand, GUTTER, MAX_WIDTH, messageBottom } from '@/theme';
 import { Press } from './press';
 import { Text } from './text';
 
-const VISIBLE_MS = 6000;
+const VISIBLE_MS = 5000;
 
 /** Short messages above the bottom edge, with a way to take the last change back. */
 export function Toasts() {
@@ -28,7 +28,7 @@ export function Toasts() {
   }, [toast]);
 
   if (!toast && !problem) return null;
-  const bottom = overBar ? (Platform.OS === 'android' ? insets.bottom + 80 : tabBarSpace(insets.bottom)) + ADD_SIZE + 28 : Math.max(insets.bottom, 16) + 66;
+  const bottom = overBar ? messageBottom(insets.bottom) : Math.max(insets.bottom, 16) + 66;
   return (
     <View pointerEvents="box-none" style={[styles.place, { bottom }]}>
       {problem ? (

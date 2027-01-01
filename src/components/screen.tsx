@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Photo as PhotoValue, Place } from '@/domain/types';
 import { useStrings } from '@/hooks/use-strings';
-import { ADD_SIZE, brand, GUTTER, MAX_WIDTH, tabBarSpace, useTheme } from '@/theme';
+import { ADD_SIZE, addButtonBottom, brand, GUTTER, MAX_WIDTH, tabBarSpace, useTheme } from '@/theme';
 import { RoundButton } from './buttons';
 import { Icon } from './icon';
 import { Press } from './press';
@@ -71,7 +71,7 @@ export function Screen({ children, grouped, back, title, footer, tab, add }: Pro
         </View>
       ) : null}
       {add ? (
-        <View pointerEvents="box-none" style={[styles.column, styles.addPlace, { bottom: barSpace + 16 }]}>
+        <View pointerEvents="box-none" style={[styles.column, styles.addPlace, { bottom: addButtonBottom(insets.bottom) }]}>
           <Press label={t.addProduct} onPress={() => router.push(add === 'freezer' ? '/add?place=freezer' : '/add')} style={styles.add}>
             <Icon name="plus" color={brand.ink} size={24} stroke={2.4} />
           </Press>
