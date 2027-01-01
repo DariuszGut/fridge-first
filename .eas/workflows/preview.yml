@@ -1,0 +1,14 @@
+# Publishes the app as an update that opens in Expo Go (see README).
+name: Preview in Expo Go
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  project:
+    name: Show project id
+    steps:
+      - name: Project id
+        run: |
+          env | grep -iE '^[A-Z_]*PROJECT_ID=' || true
+          env | cut -d= -f1 | grep -E '^(EAS|EXPO)' | sort
