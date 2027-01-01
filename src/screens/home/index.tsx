@@ -14,7 +14,7 @@ import { finish, stillGood } from '@/state/actions';
 import { changeSettings, useItems, useSettings } from '@/state/store';
 import { useTheme } from '@/theme';
 import { EmptyFridge } from './empty';
-import { Shelves } from './shelves';
+import { PickedCard, Shelves, useShelfPick } from './shelves';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -25,12 +25,17 @@ export function Home() {
   const items = useItems()
     .filter((i) => i.place === 'fridge')
     .sort(byUrgency);
+  const pick = useShelfPick(items, today);
   if (!items.length) return <EmptyFridge />;
 
   const past = items.filter((i) => urgencyOf(i, today) === 'past').length;
   const now = items.filter((i) => urgencyOf(i, today) === 'today').length;
   return (
-    <Screen tab add="fridge">
+    <Screen
+      tab
+      add="fridge"
+      card={view === 'shelves' ? pick.chosen ? <PickedCard item={pick.chosen} today={today} onStep={items.length > 1 ? pick.step : undefined} /> : null : undefined}
+    >
       <LargeTitle title={t.fridge} note={past ? t.headlinePast(past) : now ? t.headlineToday(now) : t.headlineCalm} />
       <Segments
         value={view}
@@ -40,7 +45,7 @@ export function Home() {
           { value: 'shelves', label: t.shelfView },
         ]}
       />
-      {view === 'shelves' ? <Shelves items={items} today={today} /> : <List items={items} today={today} />}
+      {view === 'shelves' ? <Shelves items={items} today={today} pick={pick} /> : <List items={items} today={today} />}
     </Screen>
   );
 }

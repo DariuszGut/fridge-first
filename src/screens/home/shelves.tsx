@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, RoundButton } from '@/components/buttons';
 import { ShelfPhoto } from '@/components/photo';
 import { Press } from '@/components/press';
 import { PhotoTile, Tag } from '@/components/rows';
+import { useReveal } from '@/components/screen';
 import { Text } from '@/components/text';
 import { PHOTOS } from '@/data/photos';
 import type { Day } from '@/domain/dates';
@@ -14,6 +15,7 @@ import type { Item } from '@/domain/types';
 import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { finish } from '@/state/actions';
+import { dismissToast } from '@/state/store';
 import { outlines, useTheme } from '@/theme';
 
 type Shown = keyof typeof outlines;
@@ -28,22 +30,40 @@ const AROUND = 415;
 const MIN_HEIGHT = 390;
 const MAX_HEIGHT = 560;
 
+/** Which product and which urgency are picked in the shelf view. */
+export function useShelfPick(items: Item[], today: Day) {
+  const [filter, setFilter] = useState<Shown | null>(null);
+  const [picked, setId] = useState<string | null>(null);
+  const setPicked = (id: string | null) => {
+    // The card takes the place where messages appear.
+    if (id) dismissToast();
+    setId(id);
+  };
+  const active = filter && items.some((i) => urgencyOf(i, today) === filter) ? filter : null;
+  const chosen = items.find((i) => i.id === picked) ?? null;
+  const step = (by: 1 | -1) => {
+    const pool = active ? items.filter((i) => urgencyOf(i, today) === active) : items;
+    const at = pool.findIndex((i) => i.id === picked);
+    setPicked(pool[(Math.max(at, by > 0 ? -1 : 0) + by + pool.length) % pool.length].id);
+  };
+  return { active, chosen, setFilter, setPicked, step };
+}
+export type ShelfPick = ReturnType<typeof useShelfPick>;
+
 /** The whole fridge at a glance: every product stands on a shelf, its outline shows how urgent it is. */
-export function Shelves({ items, today }: { items: Item[]; today: Day }) {
+export function Shelves({ items, today, pick }: { items: Item[]; today: Day; pick: ShelfPick }) {
+  const { active, chosen, setFilter, setPicked } = pick;
   const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
-  const router = useRouter();
   const window = useWindowDimensions();
+  const reveal = useReveal();
+  const frame = useRef<ComponentRef<typeof View>>(null);
   const [width, setWidth] = useState(0);
-  const [filter, setFilter] = useState<Shown | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
 
   const levelOf = (i: Item) => urgencyOf(i, today) as Shown;
   const counts = LEVELS.map((level) => ({ level, count: items.filter((i) => levelOf(i) === level).length }));
   const shown = counts.filter((c) => c.count > 0 || c.level !== 'past');
-  const active = filter && counts.some((c) => c.level === filter && c.count > 0) ? filter : null;
-  const chosen = items.find((i) => i.id === picked);
   const names = { past: t.filterPast, today: t.filterToday, soon: t.filterSoon, later: t.filterLater };
 
   const inner = width - FRAME * 2 - SIDE * 2;
@@ -58,15 +78,12 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
         )
       : null;
   const shelfOf = fridge?.shelves.findIndex((row) => row.some((b) => b.value.id === chosen?.id)) ?? -1;
-  // The card opens right below the shelf of its product, or above it in the lower half, so it never covers the product.
   const pitch = fridge ? fridge.shelfHeight + BOARD : 0;
-  const count = fridge?.shelves.length ?? 0;
-  const cardAt = shelfOf < count / 2 ? { top: FRAME + (shelfOf + 1) * pitch } : { bottom: FRAME + FLOOR + (count - shelfOf) * pitch + 10 };
-  const step = (by: number) => {
-    const pool = active ? items.filter((i) => levelOf(i) === active) : items;
-    const at = pool.findIndex((i) => i.id === picked);
-    setPicked(pool[(Math.max(at, by > 0 ? -1 : 0) + by + pool.length) % pool.length].id);
-  };
+  const showShelf = useEffectEvent(() => {
+    if (shelfOf < 0) return;
+    frame.current?.measureInWindow((_x, y) => reveal(y + FRAME + shelfOf * pitch, y + FRAME + (shelfOf + 1) * pitch));
+  });
+  useEffect(() => showShelf(), [chosen?.id]);
 
   return (
     <View>
@@ -91,14 +108,14 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
           );
         })}
       </View>
-      <View style={styles.frame} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View ref={frame} collapsable={false} style={styles.frame} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <View style={styles.inside}>
           <View style={styles.shade} />
           {/* A tap next to the products puts the card away. */}
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPicked(null)} />
           {fridge?.shelves.map((boxes, n) => (
-            <View key={n} pointerEvents="box-none" style={shelfOf === n ? styles.front : null}>
-              <View pointerEvents="box-none" style={[styles.shelfSpace, { height: fridge.shelfHeight }]}>
+            <View key={n} collapsable={false} pointerEvents="box-none" style={shelfOf === n ? styles.front : null}>
+              <View collapsable={false} pointerEvents="box-none" style={[styles.shelfSpace, { height: fridge.shelfHeight }]}>
                 {boxes.map(({ value: item, x, width: w, height: h }, at) => {
                   const level = levelOf(item);
                   const { tag } = describe(item, today, t);
@@ -135,11 +152,6 @@ export function Shelves({ items, today }: { items: Item[]; today: Day }) {
           ))}
           <View style={styles.floor} />
         </View>
-        {chosen ? (
-          <View pointerEvents="box-none" style={[styles.cardPlace, cardAt]}>
-            <Chosen item={chosen} today={today} onStep={items.length > 1 ? step : undefined} onOpen={() => router.push({ pathname: '/item/[id]', params: { id: chosen.id } })} />
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -156,7 +168,10 @@ function Days({ left, color, small, low }: { left: number; color: string; small:
   );
 }
 
-function Chosen({ item, today, onOpen, onStep }: { item: Item; today: Day; onOpen: () => void; onStep?: (by: 1 | -1) => void }) {
+/** What the picked product is: its name first, because small pictures are easy to mistake. */
+export function PickedCard({ item, today, onStep }: { item: Item; today: Day; onStep?: (by: 1 | -1) => void }) {
+  const router = useRouter();
+  const onOpen = () => router.push({ pathname: '/item/[id]', params: { id: item.id } });
   const theme = useTheme();
   const t = useStrings();
   const language = useLanguage();
@@ -169,7 +184,9 @@ function Chosen({ item, today, onOpen, onStep }: { item: Item; today: Day; onOpe
       <Press label={`${name}, ${tag}, ${withAmount(item, note, t)}`} onPress={onOpen} style={styles.chosenMain}>
         <PhotoTile photo={item.photo} />
         <View style={styles.chosenWords}>
-          <Text>{name}</Text>
+          <Text variant="h2" numberOfLines={2}>
+            {name}
+          </Text>
           <Text variant="note">{withAmount(item, note, t)}</Text>
         </View>
         <Tag text={tag} colors={colors} />
@@ -207,8 +224,7 @@ const styles = StyleSheet.create({
   amountSmall: { right: 0, height: 14, borderRadius: 5, paddingHorizontal: 2 },
   digits: { fontSize: 12, lineHeight: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   digitsSmall: { fontSize: 10, lineHeight: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  cardPlace: { position: 'absolute', left: FRAME, right: FRAME, padding: 6 },
-  chosen: { padding: 10, borderRadius: 20, borderCurve: 'continuous', gap: 10, boxShadow: '0 6px 24px rgba(0,0,0,0.22)' },
+  chosen: { padding: 12, borderRadius: 26, borderCurve: 'continuous', gap: 10, boxShadow: '0 6px 24px rgba(0,0,0,0.22)' },
   chosenActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chosenButton: { flex: 1, minHeight: 44 },
   chosenMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },

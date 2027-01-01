@@ -70,6 +70,10 @@ export function undo(): void {
   void save();
 }
 
+export function dismissToast(): void {
+  if (state.toast) set({ toast: null });
+}
+
 export function hideToast(id: number): void {
   if (state.toast?.id === id) set({ toast: null });
 }
