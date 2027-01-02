@@ -39,7 +39,7 @@ export type Item = {
 };
 
 export type Outcome = 'eaten' | 'wasted' | 'takenOut';
-export type LogEntry = { day: Day; productId: string | null; name: string | null; quantity: number; outcome: Outcome };
+export type LogEntry = { day: Day; productId: string | null; name: string | null; quantity: number; outcome: Outcome; note?: string | null; /** Not wanted among the shopping suggestions. */ skip?: boolean };
 
 export type Settings = {
   language: 'pl' | 'en' | null;

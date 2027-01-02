@@ -3,7 +3,8 @@ import { CUSTOM_DAYS, productById } from '@/data/catalog';
 import type { Day } from '@/domain/dates';
 import { defaultEatBy, RECHECK_DAYS } from '@/domain/freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, removePieces } from '@/domain/inventory';
-import type { Item, Outcome } from '@/domain/types';
+import { skipRunOut } from '@/domain/run-out';
+import type { Item, LogEntry, Outcome } from '@/domain/types';
 import type { Strings } from '@/i18n/strings';
 import { change, getData } from './store';
 
@@ -17,6 +18,12 @@ export function openedDaysOf(item: Pick<Item, 'productId'>): number | null {
 export function finish(item: Item, count: number, outcome: Outcome, today: Day, name: string, t: Strings) {
   const text = outcome === 'eaten' ? t.msgEaten(name, count) : outcome === 'wasted' ? t.msgWasted(name, count) : t.msgTakenOut(name);
   change(removePieces(getData().items, item.id, count, outcome, today), text);
+}
+
+/** Takes a product off the shopping suggestions. */
+export function dontBuy(product: LogEntry, name: string, t: Strings) {
+  const { items, log } = getData();
+  change({ items, log: skipRunOut(log, product) }, t.msgDontBuy(name));
 }
 
 export function open(item: Item, count: number, today: Day, t: Strings) {

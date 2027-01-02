@@ -53,6 +53,8 @@ function readLog(value: unknown): LogEntry | null {
     name: text(r.name),
     quantity: typeof r.quantity === 'number' ? r.quantity : 1,
     outcome: oneOf(r.outcome, ['eaten', 'wasted', 'takenOut'] as const, 'eaten'),
+    note: text(r.note)?.trim().slice(0, MAX_NOTE) ?? null,
+    skip: r.skip === true,
   };
 }
 

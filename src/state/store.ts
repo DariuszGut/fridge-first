@@ -54,9 +54,10 @@ export async function load(): Promise<void> {
 let toastId = 0;
 
 /** Changes products and, with `text`, shows a message that can take the change back. */
-export function change(next: { items: Item[]; entry?: LogEntry | null }, text?: string): void {
+export function change(next: { items: Item[]; entry?: LogEntry | null; log?: LogEntry[] }, text?: string): void {
   const before = { items: state.data.items, log: state.data.log };
-  const log = next.entry ? [...before.log, next.entry].slice(-LOG_LIMIT) : before.log;
+  const kept = next.log ?? before.log;
+  const log = next.entry ? [...kept, next.entry].slice(-LOG_LIMIT) : kept;
   set({
     data: { ...state.data, items: next.items, log },
     toast: text ? { id: ++toastId, text, undo: before } : null,

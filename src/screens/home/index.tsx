@@ -6,15 +6,17 @@ import { ItemRow, Row, SectionTitle } from '@/components/rows';
 import { LargeTitle, Screen } from '@/components/screen';
 import type { Day } from '@/domain/dates';
 import { byUrgency, daysLeft, urgencyOf } from '@/domain/freshness';
+import { ranOut } from '@/domain/run-out';
 import { stockOf } from '@/domain/stock';
 import type { Item } from '@/domain/types';
 import { describe, withAmount } from '@/hooks/describe';
 import { nameOf, useLanguage, useStrings } from '@/hooks/use-strings';
 import { useToday } from '@/hooks/use-today';
 import { finish, stillGood } from '@/state/actions';
-import { changeSettings, useItems, useSettings } from '@/state/store';
+import { changeSettings, useItems, useSettings, useStore } from '@/state/store';
 import { useTheme } from '@/theme';
 import { EmptyFridge } from './empty';
+import { RunOut } from './run-out';
 import { Stock } from './stock';
 import { byPlace, PickedCard, Shelves, useShelfPick } from './shelves';
 
@@ -26,13 +28,15 @@ export function Home() {
   const { view } = useSettings();
   const language = useLanguage();
   const all = useItems();
+  const log = useStore((s) => s.data.log);
   const items = all
     .filter((i) => i.place === 'fridge')
     .sort(byUrgency);
   const standing = byPlace(items);
   const pick = useShelfPick(standing, today);
-  // The freezer alone is still worth checking in the shop.
-  if (!items.length && !(view === 'stock' && all.length)) return <EmptyFridge />;
+  const gone = view === 'stock' ? ranOut(all, log, today) : [];
+  // With an empty fridge the freezer and the shopping suggestions are still worth a look in the shop.
+  if (!items.length && !(view === 'stock' && (all.length || gone.length))) return <EmptyFridge />;
 
   const stock = view === 'stock' ? stockOf(all, (i) => nameOf(i, language), language) : null;
   const past = items.filter((i) => urgencyOf(i, today) === 'past').length;
@@ -54,7 +58,12 @@ export function Home() {
           { value: 'stock', label: t.stockView },
         ]}
       />
-      {stock ? <Stock groups={stock} today={today} /> : view === 'shelves' ? <Shelves items={standing} today={today} pick={pick} /> : <List items={items} today={today} />}
+      {stock ? (
+        <>
+          <RunOut products={gone} today={today} />
+          <Stock groups={stock} today={today} />
+        </>
+      ) : view === 'shelves' ? <Shelves items={standing} today={today} pick={pick} /> : <List items={items} today={today} />}
     </Screen>
   );
 }

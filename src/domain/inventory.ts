@@ -31,7 +31,7 @@ export function removePieces(
   const n = clamp(count, target.quantity);
   return {
     items: items.flatMap((i) => (i.id !== id ? [i] : i.quantity > n ? [{ ...i, quantity: i.quantity - n }] : [])),
-    entry: { day: today, productId: target.productId, name: target.name, quantity: n, outcome },
+    entry: { day: today, productId: target.productId, name: target.name, quantity: n, outcome, note: target.note },
   };
 }
 

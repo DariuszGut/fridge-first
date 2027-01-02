@@ -6,10 +6,11 @@ import { anotherPackage, dateKindOf, limitOf, setDate, setDateKind, setLimit, se
 import { byUrgency, daysLeft, openedEatBy, urgencyOf } from './freshness';
 import { addPieces, findDuplicate, freezePieces, markStillGood, openPieces, recentProducts, removePieces } from './inventory';
 import { matchRank } from './search';
+import { ranOut, RUN_OUT_DAYS, skipRunOut } from './run-out';
 import { arrange } from './shelves';
 import { stockOf } from './stock';
 import { EMPTY_DATA, parseData } from './storage-format';
-import type { Item, Spot } from './types';
+import type { Item, LogEntry, Spot } from './types';
 
 const TODAY = '2026-12-31';
 const item = (over: Partial<Item> = {}): Item => ({
@@ -276,5 +277,24 @@ describe('what is at home', () => {
   });
   it('shows the main categories also when nothing is left', () => {
     expect(stock([item()]).map((g) => [g.id, g.lines.length])).toEqual([['fruit', 0], ['vegetables', 0], ['meat', 0], ['dairy', 1]]);
+  });
+});
+
+describe('what ran out', () => {
+  const gone = (productId: string | null, day: string, over: Partial<LogEntry> = {}): LogEntry => ({ day, productId, name: null, quantity: 1, outcome: 'eaten', ...over });
+  const ids = (items: Item[], log: LogEntry[]) => ranOut(items, log, TODAY).map((e) => e.productId ?? e.name);
+  it('lists each product once, the latest first, and leaves out what is at home', () => {
+    expect(ids([item()], [gone('butter', '2026-12-20'), gone('ham', '2026-12-30'), gone('milk', '2026-12-30'), gone('butter', '2026-12-31')])).toEqual(['butter', 'ham']);
+  });
+  it('leaves out leftovers and products that ran out long ago', () => {
+    expect(ids([], [gone('leftovers', TODAY), gone('ham', addDays(TODAY, -RUN_OUT_DAYS - 1)), gone('butter', addDays(TODAY, -RUN_OUT_DAYS))])).toEqual(['butter']);
+  });
+  it('suggests a skipped product again only after it runs out again', () => {
+    const log = skipRunOut([gone('ham', '2026-12-29'), gone(null, '2026-12-30', { name: 'Pesto' })], gone('ham', '2026-12-29'));
+    expect(ids([], log)).toEqual(['Pesto']);
+    expect(ids([], [...log, gone('ham', TODAY)])).toEqual(['ham', 'Pesto']);
+  });
+  it('keeps the note of a finished product', () => {
+    expect(removePieces([item({ note: 'Bez laktozy' })], 'a', 1, 'eaten', TODAY).entry?.note).toBe('Bez laktozy');
   });
 });
