@@ -1,10 +1,10 @@
 import { PHOTOS } from '@/data/photos';
 import { isDay } from './dates';
 import { MAX_GRAMS, MAX_NOTE } from './form';
-import { SPOTS, type AppData, type Item, type LogEntry, type Settings } from './types';
+import { SPOTS, type AppData, type Item, type Household, type LogEntry, type Settings, type Shared } from './types';
 
 export const DEFAULT_SETTINGS: Settings = { language: null, reminder: false, reminderAt: 8 * 60, view: 'list' };
-export const EMPTY_DATA: AppData = { version: 1, items: [], log: [], settings: DEFAULT_SETTINGS };
+export const EMPTY_DATA: AppData = { version: 1, items: [], log: [], settings: DEFAULT_SETTINGS, home: null };
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
@@ -43,11 +43,13 @@ function readItem(value: unknown): Item | null {
   };
 }
 
-function readLog(value: unknown): LogEntry | null {
+function readLog(value: unknown, index: number): LogEntry | null {
   const r = record(value);
   const on = day(r.day);
   if (!on) return null;
   return {
+    // Entries saved by the first versions had no id.
+    id: text(r.id) ?? `old-${index}-${on}`,
     day: on,
     productId: text(r.productId),
     name: text(r.name),
@@ -58,6 +60,29 @@ function readLog(value: unknown): LogEntry | null {
   };
 }
 
+const list = <T>(value: unknown, read: (v: unknown, index: number) => T | null): T[] =>
+  Array.isArray(value) ? value.map(read).filter((x): x is T => x !== null) : [];
+
+export function readShared(value: unknown): Shared {
+  const r = record(value);
+  return { items: list(r.items, readItem), log: list(r.log, readLog) };
+}
+
+function readHome(value: unknown): Household | null {
+  const r = record(value);
+  const id = text(r.id);
+  const uid = text(r.uid);
+  const token = text(r.token);
+  if (!id || !uid || !token) return null;
+  const p = record(r.pending);
+  const stamp = text(p.stamp);
+  return { id, uid, token, members: readMembers(r.members), base: readShared(r.base), version: text(r.version), pending: stamp ? { stamp, data: readShared(p.data) } : null };
+}
+
+export function readMembers(value: unknown): Record<string, string> {
+  return Object.fromEntries(Object.entries(record(value)).filter((e): e is [string, string] => typeof e[1] === 'string'));
+}
+
 /**
  * Reads saved data without trusting it: one damaged entry is skipped instead of losing the whole fridge.
  * Throws only when the text is not JSON at all.
@@ -65,12 +90,9 @@ function readLog(value: unknown): LogEntry | null {
 export function parseData(json: string): AppData {
   const root = record(JSON.parse(json));
   const s = record(root.settings);
-  const list = <T>(value: unknown, read: (v: unknown) => T | null): T[] =>
-    Array.isArray(value) ? value.map(read).filter((x): x is T => x !== null) : [];
   return {
     version: 1,
-    items: list(root.items, readItem),
-    log: list(root.log, readLog),
+    ...readShared(root),
     settings: {
       language: s.language === 'pl' || s.language === 'en' ? s.language : null,
       reminder: s.reminder === true,
@@ -78,5 +100,6 @@ export function parseData(json: string): AppData {
         typeof s.reminderAt === 'number' && s.reminderAt >= 0 && s.reminderAt < 1440 ? Math.floor(s.reminderAt) : DEFAULT_SETTINGS.reminderAt,
       view: oneOf(s.view, ['list', 'shelves', 'stock'] as const, 'list'),
     },
+    home: readHome(root.home),
   };
 }

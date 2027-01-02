@@ -25,13 +25,13 @@ export function removePieces(
   count: number,
   outcome: Outcome,
   today: Day,
-): { items: Item[]; entry: LogEntry | null } {
+): { items: Item[]; entry: Omit<LogEntry, 'id'> | null } {
   const target = items.find((i) => i.id === id);
   if (!target) return { items, entry: null };
   const n = clamp(count, target.quantity);
   return {
     items: items.flatMap((i) => (i.id !== id ? [i] : i.quantity > n ? [{ ...i, quantity: i.quantity - n }] : [])),
-    entry: { day: today, productId: target.productId, name: target.name, quantity: n, outcome, note: target.note },
+    entry: { day: today, productId: target.productId, name: target.name, quantity: n, outcome, note: target.note, skip: false },
   };
 }
 

@@ -17,7 +17,8 @@ export function openedDaysOf(item: Pick<Item, 'productId'>): number | null {
 
 export function finish(item: Item, count: number, outcome: Outcome, today: Day, name: string, t: Strings) {
   const text = outcome === 'eaten' ? t.msgEaten(name, count) : outcome === 'wasted' ? t.msgWasted(name, count) : t.msgTakenOut(name);
-  change(removePieces(getData().items, item.id, count, outcome, today), text);
+  const { items, entry } = removePieces(getData().items, item.id, count, outcome, today);
+  change({ items, entry: entry && { ...entry, id: newId() } }, text);
 }
 
 /** Takes a product off the shopping suggestions. */

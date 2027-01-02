@@ -120,7 +120,7 @@ describe('inventory', () => {
   it('lists every recent product once, newest first', () => {
     const recent = recentProducts(
       [item({ addedOn: '2026-12-20' }), item({ id: 'b', productId: 'eggs', addedOn: '2026-12-30' })],
-      [{ day: '2026-12-29', productId: 'milk', name: null, quantity: 1, outcome: 'eaten' }],
+      [{ id: 'l', day: '2026-12-29', productId: 'milk', name: null, quantity: 1, outcome: 'eaten' }],
       6,
     );
     expect(recent.map((r) => r.productId)).toEqual(['eggs', 'milk']);
@@ -281,7 +281,7 @@ describe('what is at home', () => {
 });
 
 describe('what ran out', () => {
-  const gone = (productId: string | null, day: string, over: Partial<LogEntry> = {}): LogEntry => ({ day, productId, name: null, quantity: 1, outcome: 'eaten', ...over });
+  const gone = (productId: string | null, day: string, over: Partial<LogEntry> = {}): LogEntry => ({ id: `${productId}${day}`, day, productId, name: null, quantity: 1, outcome: 'eaten', ...over });
   const ids = (items: Item[], log: LogEntry[]) => ranOut(items, log, TODAY).map((e) => e.productId ?? e.name);
   it('lists each product once, the latest first, and leaves out what is at home', () => {
     expect(ids([item()], [gone('butter', '2026-12-20'), gone('ham', '2026-12-30'), gone('milk', '2026-12-30'), gone('butter', '2026-12-31')])).toEqual(['butter', 'ham']);

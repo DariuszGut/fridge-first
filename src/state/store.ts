@@ -1,16 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { EMPTY_DATA, parseData } from '@/domain/storage-format';
-import type { AppData, Item, LogEntry, Settings } from '@/domain/types';
+import { merge } from '@/domain/merge';
+import type { AppData, Household, Item, LogEntry, Settings, Shared } from '@/domain/types';
 
 const KEY = 'fridge-first/data';
 const LOG_LIMIT = 1000;
 
-export type Toast = { id: number; text: string; undo: Pick<AppData, 'items' | 'log'> | null };
+export type Toast = { id: number; text: string; undo: { before: Shared; after: Shared } | null };
 type Problem = 'saveFailed' | 'dataRecovered';
-type State = { ready: boolean; data: AppData; toast: Toast | null; problem: Problem | null };
+/** How the last exchange with the shared fridge went; `gone` means this phone is no longer a member. */
+export type HomeState = 'fresh' | 'offline' | 'failed' | 'gone';
+type State = { ready: boolean; data: AppData; toast: Toast | null; problem: Problem | null; homeState: HomeState | null };
 
-let state: State = { ready: false, data: EMPTY_DATA, toast: null, problem: null };
+let state: State = { ready: false, data: EMPTY_DATA, toast: null, problem: null, homeState: null };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
@@ -58,16 +61,21 @@ export function change(next: { items: Item[]; entry?: LogEntry | null; log?: Log
   const before = { items: state.data.items, log: state.data.log };
   const kept = next.log ?? before.log;
   const log = next.entry ? [...kept, next.entry].slice(-LOG_LIMIT) : kept;
+  const after = { items: next.items, log };
   set({
-    data: { ...state.data, items: next.items, log },
-    toast: text ? { id: ++toastId, text, undo: before } : null,
+    data: { ...state.data, ...after },
+    toast: text ? { id: ++toastId, text, undo: { before, after } } : null,
   });
   void save();
 }
 
 export function undo(): void {
-  if (!state.toast?.undo) return;
-  set({ data: { ...state.data, ...state.toast.undo }, toast: null });
+  const step = state.toast?.undo;
+  if (!step) return;
+  const { items, log } = state.data;
+  // Somebody else in the household may have changed something in the meantime: only this step goes back.
+  const untouched = items === step.after.items && log === step.after.log;
+  set({ data: { ...state.data, ...(untouched ? step.before : merge(step.after, step.before, { items, log })) }, toast: null });
   void save();
 }
 
@@ -88,6 +96,16 @@ export function changeSettings(next: Partial<Settings>): void {
   void save();
 }
 
+/** Takes over the shared fridge as it is on the server now. Not a step of the person, so nothing to undo. */
+export function changeHome(home: Household | null, shared?: Shared): void {
+  set({ data: { ...state.data, ...shared, home } });
+  void save();
+}
+
+export function setHomeState(homeState: HomeState | null): void {
+  if (state.homeState !== homeState) set({ homeState });
+}
+
 export const getData = (): AppData => state.data;
 
 function subscribe(listener: () => void) {
@@ -103,4 +121,5 @@ export function useStore<T>(select: (s: State) => T): T {
 }
 
 export const useItems = () => useStore((s) => s.data.items);
+export const useHome = () => useStore((s) => s.data.home);
 export const useSettings = () => useStore((s) => s.data.settings);

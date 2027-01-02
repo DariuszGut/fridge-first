@@ -7,7 +7,8 @@ import { LargeTitle, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useStrings } from '@/hooks/use-strings';
 import { askForReminders, reminderAccess, type ReminderAccess } from '@/services/reminders';
-import { changeSettings, useSettings } from '@/state/store';
+import { canShare } from '@/services/home-server';
+import { changeSettings, useHome, useSettings } from '@/state/store';
 import { useTheme } from '@/theme';
 
 const STEP = 30;
@@ -19,6 +20,7 @@ export function Settings() {
   const t = useStrings();
   const router = useRouter();
   const { reminder, reminderAt, language } = useSettings();
+  const home = useHome();
   const [access, setAccess] = useState<ReminderAccess | null>(null);
 
   useEffect(() => {
@@ -43,6 +45,11 @@ export function Settings() {
     <Screen tab grouped>
       <LargeTitle title={t.settings} />
       <View style={styles.list}>
+        {canShare ? (
+          <Group>
+            <ActionLine title={t.household} note={home ? t.membersCount(Object.keys(home.members).length) : t.householdHint} onPress={() => router.push('/household')} />
+          </Group>
+        ) : null}
         <Group footer={access === 'unsupported' ? t.reminderWeb : access === 'blocked' ? t.reminderBlocked : undefined}>
           <Line label={t.reminder} note={t.reminderHint}>
             <Switch
@@ -79,7 +86,7 @@ export function Settings() {
         <Group>
           <Line label={t.datesTitle} note={t.datesText} />
           <Line label={t.photosTitle} note={t.photosText} />
-          <Line label={t.dataTitle} note={t.dataText} />
+          <Line label={t.dataTitle} note={home ? t.dataShared : t.dataText} />
         </Group>
       </View>
     </Screen>

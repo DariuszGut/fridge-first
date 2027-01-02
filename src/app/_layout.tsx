@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Toasts } from '@/components/toast';
+import { useHouseholdSync } from '@/hooks/use-household-sync';
 import { useReminders } from '@/hooks/use-reminders';
 import { removeUnusedPhotos } from '@/services/own-photos';
 import { onReminderTap } from '@/services/reminders';
@@ -29,6 +30,7 @@ export default function RootLayout() {
   }, [start, router]);
 
   useReminders();
+  useHouseholdSync();
 
   if (!start) return null;
   const base = theme.dark ? DarkTheme : DefaultTheme;

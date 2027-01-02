@@ -31,7 +31,8 @@ What it does:
 - **Freezer:** when something went in and how long it has been there, without a due date.
 - **Morning reminder:** what to eat within 3 days, planned on the phone itself. You turn it on in the settings.
 - **Search** across the fridge and the freezer, **your own photos**, **dark mode**, **Polish and English**.
-- **Private:** no account, and everything stays on your phone.
+- **Private:** no account, and everything stays on your phone unless you share your fridge.
+- **Shared fridge (built, waiting for its server):** one list for the whole household. You invite people with a code that works for 24 hours. Changes made without internet are merged later: two people who each ate one of four yogurts leave two.
 
 ## Roadmap
 
@@ -42,8 +43,8 @@ What it does:
 - [x] Implement "Eat first" sorted fridge list with expiration alerts
 - [ ] Test on real iPhones and Android phones
 - [ ] Publish first testable build (`v0.1.0`)
-- [ ] Add the barcode scanner (Open Food Facts)
-- [ ] Share one fridge within a household
+- [ ] Share one fridge within a household (built and tested against a local server, the real one comes next)
+- [ ] Add the barcode scanner (Open Food Facts), later
 - [ ] Add basic recipe matching / suggestion view
 
 ## Running It
@@ -103,3 +104,14 @@ Feel free to open an issue to suggest ideas or report problems.
 ## License
 
 MIT License — see `LICENSE` for details.
+
+## Shared fridge server
+
+Sharing uses a Firebase project: Firestore for the data and anonymous sign-in, so nobody needs an account. The access rules are in [`server/firestore.rules`](server/firestore.rules). The app offers sharing only when it is built with these two public values, for example from a `.env` file:
+
+```
+EXPO_PUBLIC_HOME_PROJECT=your-project-id
+EXPO_PUBLIC_HOME_KEY=your-web-api-key
+```
+
+To try it without a real project, run `npx firebase-tools emulators:start --project demo-fridge` in `server/` and build with `EXPO_PUBLIC_HOME_PROJECT=demo-fridge`, `EXPO_PUBLIC_HOME_KEY=demo` and `EXPO_PUBLIC_HOME_EMULATOR=localhost`.

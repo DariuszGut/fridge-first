@@ -39,7 +39,7 @@ export type Item = {
 };
 
 export type Outcome = 'eaten' | 'wasted' | 'takenOut';
-export type LogEntry = { day: Day; productId: string | null; name: string | null; quantity: number; outcome: Outcome; note?: string | null; /** Not wanted among the shopping suggestions. */ skip?: boolean };
+export type LogEntry = { id: string; day: Day; productId: string | null; name: string | null; quantity: number; outcome: Outcome; note?: string | null; /** Not wanted among the shopping suggestions. */ skip?: boolean };
 
 export type Settings = {
   language: 'pl' | 'en' | null;
@@ -49,4 +49,22 @@ export type Settings = {
   view: 'list' | 'shelves' | 'stock';
 };
 
-export type AppData = { version: 1; items: Item[]; log: LogEntry[]; settings: Settings };
+/** The part of the data that a household has in common. */
+export type Shared = { items: Item[]; log: LogEntry[] };
+
+export type Household = {
+  id: string;
+  /** Who this phone is for the server: an anonymous number and the key that renews access. */
+  uid: string;
+  token: string;
+  /** Names by `uid`. */
+  members: Record<string, string>;
+  /** What this phone and the server last agreed on. */
+  base: Shared;
+  /** The server's mark of that state; null before the first exchange. */
+  version: string | null;
+  /** Sent, but not confirmed yet. Its stamp tells later whether it arrived. */
+  pending: { stamp: string; data: Shared } | null;
+};
+
+export type AppData = Shared & { version: 1; settings: Settings; home: Household | null };
