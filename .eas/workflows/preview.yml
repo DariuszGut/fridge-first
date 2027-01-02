@@ -1,0 +1,14 @@
+# Publishes the app as an update that opens in Expo Go on a phone.
+name: Preview in Expo Go
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish:
+    name: Publish preview
+    type: update
+    environment: preview
+    params:
+      branch: preview
+      message: Preview for Expo Go

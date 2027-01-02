@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Shared fridges. Nobody has an account with a name or an e-mail address: every phone signs in anonymously
+// and can only reach the fridges it is a member of.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function goodShape(d) {
+      return d.keys().hasOnly(['members', 'data', 'proof'])
+        && d.members is map && d.members.size() >= 1 && d.members.size() <= 10
+        && d.data is string && d.data.size() < 600000;
+    }
+    function nameOnly() {
+      return request.resource.data.members[uid()] is string && request.resource.data.members[uid()].size() <= 40;
+    }
+
+    match /households/{home} {
+      allow get, delete: if signedIn() && uid() in resource.data.members;
+      allow create: if signedIn() && goodShape(request.resource.data)
+        && request.resource.data.members.keys().hasOnly([uid()]) && nameOnly();
+      allow update: if signedIn() && goodShape(request.resource.data) && (isMemberChange() || isJoining(home));
+
+      // A member may change the contents and leave, but not add, rename or remove anybody else.
+      function isMemberChange() {
+        let people = request.resource.data.members.diff(resource.data.members);
+        return uid() in resource.data.members
+          && people.addedKeys().size() == 0 && people.changedKeys().size() == 0
+          && people.removedKeys().hasOnly([uid()]);
+      }
+      // A newcomer shows a fresh invitation to this fridge and adds only themselves.
+      function isJoining(home) {
+        let invite = get(/databases/$(database)/documents/invites/$(request.resource.data.proof)).data;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'proof'])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()])
+          && nameOnly()
+          && invite.home == home && invite.expires > request.time;
+      }
+    }
+
+    match /invites/{code} {
+      // One code at a time: lists stay closed.
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['home', 'expires'])
+        && request.resource.data.expires > request.time
+        && request.resource.data.expires <= request.time + duration.value(25, 'h')
+        && uid() in get(/databases/$(database)/documents/households/$(request.resource.data.home)).data.members;
+    }
+  }
+}

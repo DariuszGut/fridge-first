@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "fridge first",
+    "slug": "fridge-first",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icons/icon.png",
+    "scheme": "fridgefirst",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#EFF4F1",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fridgefirst.app",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.fridgefirst.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F5A43",
+        "foregroundImage": "./assets/icons/android-foreground.png",
+        "monochromeImage": "./assets/icons/android-monochrome.png"
+      }
+    },
+    "runtimeVersion": { "policy": "sdkVersion" },
+    "updates": { "url": "https://u.expo.dev/b9cfd2d6-7cc0-4efc-822d-6ed16385cdaf" },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/icons/favicon.png"
+    },
+    "locales": {
+      "pl": "./locales/pl.json",
+      "en": "./locales/en.json"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      ["expo-splash-screen", { "backgroundColor": "#0F5A43", "image": "./assets/icons/splash.png", "imageWidth": 160 }],
+      ["expo-notifications", { "icon": "./assets/icons/notification.png", "color": "#0F5A43" }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of your product.",
+          "cameraPermission": "Take a photo of your product.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": { "projectId": "b9cfd2d6-7cc0-4efc-822d-6ed16385cdaf" }
+    },
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
